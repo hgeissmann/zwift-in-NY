@@ -1,0 +1,36 @@
+# Local settings and macOS metadata
+.DS_Store
+._*
+.idea/
+.vscode/
+.env
+.env.*
+*.local
+*.log
+
+# Native build products and generated Chrome host configuration
+.build/
+.swift-cache/
+.swiftpm/
+DerivedData/
+*.dSYM/
+*.xcuserstate
+xcuserdata/
+ride-bridge
+test-ftms
+Origin.swift
+org.zwiftinny.bridge.json
+
+# Archives, developer keys and local test artifacts
+node_modules/
+coverage/
+*.pem
+*.p12
+*.key
+*.crx
+*.zip
+*.har
+*.fit
+*.gpx
+playwright-report/
+test-results/

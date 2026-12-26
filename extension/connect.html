@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Zwift in NY · Ride setup</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #101e1c;
+      color: #f5f7ef;
+      font: 16px/1.5 system-ui;
+    }
+    main {
+      width: min(630px, 92%);
+      margin: clamp(20px, 5vh, 70px) auto 4vh;
+    }
+    header,
+    .row,
+    footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    header {
+      letter-spacing: 1.5px;
+      font-weight: 800;
+      font-size: 14px;
+    }
+    b,
+    output {
+      color: #bcfa81;
+    }
+    header span {
+      font-size: 12px;
+      color: #b3c5bf;
+      font-weight: 500;
+      letter-spacing: 0;
+    }
+    h1 {
+      font-size: clamp(34px, 6vw, 50px);
+      line-height: 1.05;
+      letter-spacing: -0.04em;
+      margin: 26px 0 14px;
+    }
+    p,
+    small {
+      color: #b3c5bf;
+    }
+    p {
+      margin: 0 0 24px;
+    }
+    small {
+      display: block;
+      font-size: 14px;
+      overflow-wrap: anywhere;
+    }
+    .row {
+      border-top: 1px solid #3c4d48;
+      padding: 15px 0;
+      min-height: 74px;
+    }
+    strong {
+      font-size: 18px;
+    }
+    button {
+      background: #bcfa81;
+      border: none;
+      color: #101e1c;
+      padding: 12px 19px;
+      font: 650 15px system-ui;
+      cursor: pointer;
+      border-radius: 22px;
+      white-space: nowrap;
+    }
+    button:hover {
+      filter: brightness(0.9);
+    }
+    button:disabled {
+      opacity: 0.55;
+      cursor: default;
+    }
+    button.on {
+      color: white;
+      background: #304542;
+    }
+    input {
+      width: 128px;
+      accent-color: #bcfa81;
+    }
+    output {
+      font-weight: 650;
+      font-variant-numeric: tabular-nums;
+    }
+    footer {
+      margin: 26px 0;
+      align-items: center;
+    }
+    footer small {
+      max-width: 320px;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    summary {
+      color: #b3c5bf;
+      cursor: pointer;
+      font-size: 14px;
+      padding: 10px 0;
+    }
+    #macState {
+      max-width: 370px;
+    }
+    #reading {
+      font-weight: 600;
+      color: #bcfa81;
+      margin: 4px 0;
+    }
+    @media (max-width: 480px) {
+      .row {
+        flex-wrap: wrap;
+      }
+    }
+    .choice {
+      display: flex;
+      align-items: center;
+      background: #203331;
+      padding: 4px;
+      border-radius: 12px;
+      flex-shrink: 0;
+    }
+    .choice label {
+      position: relative;
+      cursor: pointer;
+    }
+    .choice input {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      cursor: pointer;
+    }
+    .choice span {
+      display: block;
+      color: #cadbd6;
+      border-radius: 9px;
+      padding: 8px 14px;
+      font-weight: 650;
+      font-size: 14px;
+    }
+    .choice input:checked + span {
+      background: #bcfa81;
+      color: #10201c;
+    }
+    .choice input:focus-visible + span {
+      outline: 2px solid white;
+      outline-offset: 2px;
+    }
+    .adjust {
+      flex: none;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .adjust output {
+      min-width: 57px;
+      text-align: right;
+    }
+    #manual summary {
+      padding: 0 0 16px;
+    }
+    footer {
+      border-top: 1px solid #3c4d48;
+      padding-top: 20px;
+      margin-top: 18px;
+    }
+    @media (max-width: 560px) {
+      .row {
+        flex-wrap: wrap;
+      }
+      footer {
+        flex-wrap: wrap;
+      }
+    }
+    .feature {
+      border-top: 1px solid #3c4d48;
+      padding: 15px 0;
+    }
+    .feature summary {
+      font-size: 17px;
+      font-weight: 650;
+      color: #f5f7ef;
+      padding: 0;
+    }
+    .feature summary span {
+      color: #bcfa81;
+      float: right;
+      font-size: 13px;
+      font-weight: 550;
+      margin-top: 3px;
+    }
+    .feature select,
+    .feature input[type='number'] {
+      background: #203331;
+      color: #f8fff8;
+      border: 1px solid #536a64;
+      padding: 9px;
+      border-radius: 8px;
+      font: inherit;
+      width: 100%;
+    }
+    .feature select {
+      cursor: pointer;
+    }
+    .stations {
+      display: grid;
+      grid-template-columns: 1fr 1fr 96px;
+      gap: 12px;
+    }
+    .stations label {
+      min-width: 0;
+      font: 600 13px/1.5 system-ui;
+      color: #d4e5e0;
+      margin: 13px 0;
+    }
+    .stations label > * {
+      margin-top: 5px;
+    }
+    .feature .row {
+      border: 0;
+      padding: 0;
+      min-height: 0;
+    }
+    .feature .row {
+      margin-top: 12px;
+    }
+    .feature .row select {
+      width: auto;
+      padding: 7px;
+    }
+    #slopeStatus {
+      margin-top: 7px;
+    }
+    #slopeStatus[data-warning='true'] {
+      color: #ffcb8c;
+    }
+    #gradeToggle {
+      background: #ffcf95;
+      color: #202b27;
+    }
+    #gradeToggle:disabled {
+      background: #314644;
+      color: white;
+      opacity: 0.76;
+    }
+    #startRace {
+      background: #d7e8e4;
+    }
+    #challengeSettings[open] summary span {
+      display: none;
+    }
+    #gradeSettings[open] summary span {
+      display: none;
+    }
+    footer {
+      position: sticky;
+      bottom: 0;
+      background: #101e1c;
+      padding: 15px 0;
+      margin-bottom: 0;
+    }
+    @media (max-width: 600px) {
+      .stations {
+        grid-template-columns: 1fr;
+      }
+      .stations label {
+        margin: 4px 0;
+      }
+      .feature summary span {
+        font-size: 11px;
+      }
+    }
+    #devices {
+      padding: 0 0 16px;
+    }
+    #devices .row {
+      padding: 10px 0;
+      border: none;
+      min-height: 0;
+    }
+    #devices label {
+      font-weight: 600;
+      min-width: 100px;
+    }
+    #devices select {
+      min-width: 0;
+      flex: 1;
+    }
+    #devices button {
+      min-width: 110px;
+    }
+    #devices select:disabled {
+      opacity: 0.65;
+    }
+    #deviceNote {
+      color: #ffd196;
+    }
+    #bridgeHint {
+      padding: 0 0 14px;
+    }
+    #bridgeHint code {
+      color: #bcfa81;
+      user-select: all;
+      overflow-wrap: anywhere;
+    }
+    @media (max-width: 500px) {
+      #devices label {
+        width: 100%;
+      }
+      #devices select {
+        min-width: 120px;
+      }
+    }
+    #reset {
+      background: none;
+      color: #b9daef;
+      font-size: 13px;
+      font-weight: 550;
+      padding: 10px 0;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+  </style>
+  <main>
+    <header>
+      <div>ZWIFT <b>IN NY</b></div>
+      <span id="version"></span>
+    </header>
+    <h1>Set up your ride</h1>
+    <p>
+      Close other cycling apps. Pedal to wake the KICKR and press Z on both Zwift Ride controllers.
+      Scan for devices, then choose your own trainer and handlebars.
+    </p>
+    <div class="row">
+      <div>
+        <strong>Mac Bluetooth bridge</strong>
+        <small id="macState" role="status">Wahoo KICKR CORE and Zwift Ride</small>
+        <small id="reading" hidden></small>
+      </div>
+      <button id="native">Scan for devices</button>
+    </div>
+    <div class="feature" id="devices" hidden>
+      <div class="row">
+        <label for="trainer">Trainer</label>
+        <select id="trainer"></select>
+        <button id="pairTrainer" aria-label="Connect trainer" disabled>Connect</button>
+      </div>
+      <div class="row">
+        <label for="ride">Handlebars</label>
+        <select id="ride"></select>
+        <button id="pairRide" aria-label="Connect handlebars" disabled>Connect</button>
+      </div>
+      <small id="deviceNote" role="alert"></small>
+    </div>
+    <small id="bridgeHint" hidden
+      >Run the installer from the project folder with this extension ID, then try again.
+      <code id="install"></code
+    ></small>
+    <details id="manual">
+      <summary>Alternative · Chrome Bluetooth without grade control</summary>
+      <div class="row">
+        <div><strong>KICKR CORE</strong><small>Choose the trainer that belongs to you.</small></div>
+        <button>Connect</button>
+      </div>
+      <div class="row">
+        <div>
+          <strong>Zwift Ride handlebars</strong
+          ><small>Choose Zwift Ride or Zwift SF2 and test both paddles.</small>
+        </div>
+        <button>Connect</button>
+      </div>
+      <div class="row">
+        <div>
+          <strong>Second controller</strong><small>Only needed if one side is missing.</small>
+        </div>
+        <button>Connect</button>
+      </div>
+    </details>
+    <details id="gradeSettings" class="feature">
+      <summary>Grade simulation <span id="slopeSummary">Off</span></summary>
+      <small id="slopeStatus" role="status">Connect your KICKR using the Mac bridge.</small>
+      <div class="row">
+        <label for="strength">Share of road grade</label>
+        <select id="strength">
+          <option value="0.25">25%</option>
+          <option value="0.5" selected>50%</option>
+          <option value="1">100%</option>
+        </select>
+        <button id="gradeToggle" disabled>Enable grade</button>
+      </div>
+      <small style="margin-top: 12px"
+        >Experimental. This changes pedal resistance. The trainer grade stays between −2% and +3%.
+        Select Stop grade and wait for Grade off before leaving. If the reset fails, stop pedaling
+        and check the KICKR.</small
+      >
+    </details>
+    <details id="challengeSettings" class="feature">
+      <summary>Point-to-point challenge <span id="raceSummary">Set a goal</span></summary>
+      <div class="stations">
+        <label
+          >Start A<select id="from">
+            <option value="">My location</option>
+          </select></label
+        >
+        <label>Finish B<select id="to"></select></label>
+        <label>Time (min)<input type="number" id="minutes" min="1" max="120" value="20" /></label>
+      </div>
+      <small
+        >Ride within 25 m of the finish. The arrow points straight to the station. Pauses count
+        against your time. Jumping across the map can invalidate the ride.</small
+      >
+      <div class="row">
+        <small id="raceNotice" role="status">Waiting for stations from the game…</small>
+        <button id="startRace" disabled>Set challenge</button>
+      </div>
+    </details>
+    <div class="row">
+      <div><strong>Ride mode</strong><small id="explain"></small></div>
+      <div class="choice" role="radiogroup" aria-label="Ride mode">
+        <label><input type="radio" name="drive" value="road" checked /><span>Road</span></label>
+        <label><input type="radio" name="drive" value="direct" /><span>Direct</span></label>
+      </div>
+    </div>
+    <div class="row" id="rider">
+      <div><strong>Rider weight</strong><small>The model adds 9 kg for the bike.</small></div>
+      <label class="adjust"
+        ><input
+          id="mass"
+          type="range"
+          min="35"
+          max="180"
+          step="1"
+          value="75"
+          aria-label="Rider weight in kilograms"
+        /><output for="mass">75 kg</output></label
+      >
+    </div>
+    <div class="row" id="threshold" hidden>
+      <div>
+        <strong>Full power threshold</strong><small>Half this power gives half throttle.</small>
+      </div>
+      <label class="adjust"
+        ><input
+          id="max"
+          type="range"
+          min="100"
+          max="600"
+          step="10"
+          value="250"
+          aria-label="Power in watts for full throttle"
+        /><output for="max">250 W</output></label
+      >
+    </div>
+    <div class="row">
+      <div>
+        <strong>Power display</strong><small>Ride controls always use the latest reading.</small>
+      </div>
+      <div class="choice" role="radiogroup" aria-label="Power display">
+        <label
+          ><input type="radio" name="power" value="smooth" checked /><span>3 s avg</span></label
+        >
+        <label><input type="radio" name="power" value="instant" /><span>Instant</span></label>
+      </div>
+    </div>
+    <small>Move each paddle outward to steer or inward to brake.</small>
+    <button id="reset">Reset ride preferences</button>
+    <footer>
+      <small id="info">Keep this tab open. Stop grade simulation before you leave.</small>
+      <button id="back">Back to game →</button>
+    </footer>
+  </main>
+  <script type="module" src="connect.js"></script>
+</html>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleIdentifier</key>
+    <string>org.zwiftinny.bridge</string>
+    <key>CFBundleName</key>
+    <string>Zwift in NY</string>
+    <key>NSBluetoothAlwaysUsageDescription</key>
+    <string>Zwift in NY reads trainer power and handlebar controls to ride in the game. If you enable hill simulation, it also adjusts the resistance of your trainer.</string>
+</dict>
+</plist>

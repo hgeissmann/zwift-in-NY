@@ -1,0 +1,40 @@
+{
+  "manifest_version": 3,
+  "name": "Zwift in NY",
+  "description": "Use a Wahoo KICKR CORE and Zwift Ride handlebars in Bike Around NYC. Track power, steer, and race against the clock.",
+  "version": "0.5.0",
+  "permissions": ["nativeMessaging"],
+  "minimum_chrome_version": "111",
+  "background": {
+    "service_worker": "open.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://bikenyc.netlify.app/*"],
+      "js": ["pad.js", "world.js"],
+      "world": "MAIN",
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["https://bikenyc.netlify.app/*"],
+      "js": ["ride.js", "terrain.js", "challenge.js", "hud.js"]
+    }
+  ],
+  "icons": {
+    "16": "icons/ride-16.png",
+    "24": "icons/ride-24.png",
+    "32": "icons/ride-32.png",
+    "48": "icons/ride-48.png",
+    "128": "icons/ride-128.png"
+  },
+  "action": {
+    "default_title": "Open Bike Around NYC",
+    "default_icon": {
+      "16": "icons/ride-16.png",
+      "24": "icons/ride-24.png",
+      "32": "icons/ride-32.png",
+      "48": "icons/ride-48.png",
+      "128": "icons/ride-128.png"
+    }
+  }
+}
