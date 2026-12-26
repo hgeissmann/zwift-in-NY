@@ -174,7 +174,7 @@
     const list = terrain.stations(event.detail)
     if (list.length) {
       sentStations = true
-      port.postMessage({ kind: 'stations', list })
+      postToSetup({ kind: 'stations', list })
     }
   })
   window.addEventListener('ziny-state', (event) => {
@@ -193,7 +193,7 @@
     if (port && now - lastSent >= 300) {
       lastSent = now
       const canMove = active && valid && brake === 0 && power >= 10 && point.speed >= 1.2
-      port.postMessage({ kind: 'slope', value: canMove ? hill : null, at: Date.now() })
+      postToSetup({ kind: 'slope', value: canMove ? hill : null, at: Date.now() })
     }
     const progress = race.update(active ? point : null, now)
     challenge.hidden = !progress
@@ -207,7 +207,7 @@
       compass.style.transform = 'rotate(' + progress.angle + 'deg)'
   }
   emergency.onclick = (event) => {
-    if (event.isTrusted) port?.postMessage({ kind: 'stopSlope' })
+    if (event.isTrusted) postToSetup({ kind: 'stopSlope' })
   }
   let counter
   // Keep the original speed available for sampling while hiding the duplicate mph display.
@@ -269,10 +269,11 @@
     }
     if (live) {
       tick()
-      clock = setInterval(tick, 100)
+      if (!expired) clock = setInterval(tick, 100)
     }
   }
   function tick() {
+    if (!checkContext()) return
     const now = performance.now()
     const active = !waiting && document.hasFocus() && !document.hidden
     if (demo) {
@@ -292,6 +293,7 @@
         brake = Math.max(brake, pad.value.brake)
       }
     updateTrip(now, active, power, brake)
+    if (!port && !demo) return
     const gas = road.drive(now, power, kmh, settings, brake > 0)
     emit(gas, steer, brake)
     const smoothed = settings.smooth && !demo
@@ -321,53 +323,108 @@
     reset()
     layout()
   }
-  function disconnect() {
+  // Chrome can leave an old content script in a tab after an extension update.
+  // Stop local input immediately. Only the rider may choose to reload the game.
+  let expired = false
+  function requireReload() {
+    if (expired) return false
+    expired = true
+    const uncertain = !emergency.hidden
+    const priorWarning = warning.hidden ? '' : warning.textContent
+    disconnect(false)
+    test.hidden = true
+    connectionLabel('Reload game')
+    warn(
+      uncertain
+        ? 'Connection lost. Flat grade not confirmed. Stop pedaling and check the KICKR.'
+        : priorWarning || 'Chrome reloaded the extension. Reload the game to reconnect.',
+    )
+    return false
+  }
+  function checkContext() {
+    if (expired) return false
+    try {
+      if (chrome.runtime?.id) return true
+    } catch {
+      // The runtime itself is no longer available.
+    }
+    return requireReload()
+  }
+  function postToSetup(message) {
+    if (!port || !checkContext()) return
+    try {
+      port.postMessage(message)
+    } catch (error) {
+      if (!checkContext()) return
+      if (!/disconnected port|port closed/i.test(error.message)) throw error
+      lostSetup(port)
+    }
+  }
+  function lostSetup(previous) {
+    if (port !== previous || !checkContext()) return
+    if (!emergency.hidden)
+      warn('Connection lost. Flat grade not confirmed. Stop pedaling and check the KICKR.')
+    disconnect(false)
+  }
+  async function openSetup() {
+    if (!checkContext()) return
+    try {
+      await chrome.runtime.sendMessage('open')
+    } catch (error) {
+      if (!checkContext()) return
+      if (!/context invalidated|receiving end does not exist/i.test(error.message)) throw error
+      requireReload()
+    }
+  }
+  window.addEventListener('focus', checkContext)
+  function disconnect(closePort = true) {
     syncSession(false)
     const old = port
     port = null
-    old?.disconnect()
+    if (old && closePort) {
+      try {
+        old.disconnect()
+      } catch (error) {
+        if (!checkContext()) return
+        if (!/disconnected port|port closed/i.test(error.message)) throw error
+      }
+    }
     settings = {}
     lostPower = false
     finishDemo()
   }
   connect.onclick = (event) => {
     if (!event.isTrusted || waiting) return
+    if (expired) return location.reload()
+    if (!checkContext()) return
     if (port && !emergency.hidden) {
       waiting = true
       reset()
       connectionLabel('Stopping…')
-      return port.postMessage({ kind: 'stopSlope' })
+      return postToSetup({ kind: 'stopSlope' })
     }
     if (port) {
       warn('')
       return disconnect()
     }
     finishDemo()
-    chrome.runtime.sendMessage('open')
+    void openSetup()
   }
   test.onclick = (event) => {
-    if (!event.isTrusted || port) return
+    if (!event.isTrusted || port || !checkContext()) return
     if (demo) return finishDemo()
     demo = { start: performance.now() }
     layout()
   }
   chrome.runtime.onConnect.addListener((p) => {
-    if (p.name !== 'kickr' || p.sender.id !== chrome.runtime.id) return
+    if (!checkContext() || p.name !== 'kickr' || p.sender.id !== chrome.runtime.id) return
     disconnect()
     port = p
     syncSession(true)
     layout()
-    p.onDisconnect.addListener(() => {
-      if (port === p) {
-        if (!emergency.hidden)
-          warn(
-            'Connection lost. The KICKR did not confirm a return to 0% grade. Stop pedaling and check the trainer.',
-          )
-        disconnect()
-      }
-    })
+    p.onDisconnect.addListener(() => lostSetup(p))
     p.onMessage.addListener(({ index, value, ...options }) => {
-      if (port !== p) return
+      if (port !== p || !checkContext()) return
       if (options.kind === 'race') {
         if (value) race.plan(value)
         else race.clear()
@@ -400,7 +457,7 @@
   })
   function pause() {
     if (port) {
-      port.postMessage({ kind: 'slope', value: null, at: Date.now() })
+      postToSetup({ kind: 'slope', value: null, at: Date.now() })
       slope.reset()
       grade = null
       latest = null

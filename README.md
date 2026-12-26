@@ -81,6 +81,7 @@ The timer starts when you return to your bike or ride within 25 m of the selecte
 | Symptom | What to check |
 | --- | --- |
 | No display | Reload the game after loading the extension. Check the exact site address and disable older copies of the extension in this profile. |
+| “Extension context invalidated” or **Reload game** | Chrome updated the extension while the game was open. Stop riding and check the trainer if grade simulation was active. Reload the game tab with **⌘R**, then reconnect. |
 | Bridge unavailable | Verify the extension ID and rerun the installer as your regular user. Check **System Settings → Privacy & Security → Bluetooth**. |
 | Empty device list | Wake the trainer and both controllers. Disconnect other cycling apps. Scan again. Renamed or differently advertised devices may be filtered out. |
 | No response to power | Return focus to the game. Check for fresh watts in setup. After three seconds without power the extension releases throttle. |

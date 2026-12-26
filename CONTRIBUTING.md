@@ -26,7 +26,8 @@ For UI changes, use a fresh Chrome profile and run this smoke test.
 1. Enter a street and use **Test 6 s**. Check power, speed in both units and clean shutdown. Confirm mph matches the game’s bike display and the three values stay aligned in a narrow window.
 2. Open **Connect**, set a timed challenge and return to the game. Confirm the heading, countdown and distance update. Check that the clock keeps running during a pause.
 3. Switch tabs. Confirm the game releases steering and throttle. Test disconnect and reconnect.
-4. For bridge changes, simulate multiple candidates, stale tokens, trainer refusal and missing acknowledgments first. Report live hardware coverage separately. Never enable grade simulation as part of unattended tests.
+4. With a simulated bike only, reload the unpacked extension while a game tab is open. Focus the old tab or click **Connect**. Verify that controls are released, the game waits for a **Reload game** click, and no uncaught context errors appear. Repeat with no active session. After the game reloads, **Connect** should open a new setup tab.
+5. For bridge changes, simulate multiple candidates, stale tokens, trainer refusal and missing acknowledgments first. Report live hardware coverage separately. Never enable grade simulation as part of unattended tests.
 
 ## Pull requests
 
