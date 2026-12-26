@@ -147,7 +147,10 @@ buttons.forEach((button, index) => {
       button.disabled = false
     } catch (e) {
       if (slots[index] !== slot) return
-      let message = e.message
+      let message =
+        e.name === 'Error'
+          ? e.message
+          : 'Bluetooth connection failed. Check your device and try again.'
       if (!selected && e.name === 'NotFoundError') {
         message = index
           ? 'No controller selected. Press Z and try again.'

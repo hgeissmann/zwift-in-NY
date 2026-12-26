@@ -12,8 +12,9 @@ Ride through [Bike Around NYC](https://bikenyc.netlify.app/) on a Wahoo KICKR CO
 
 1. Download the source from **Code → Download ZIP**, unzip it and put the folder somewhere permanent.
 2. Open `chrome://extensions` in Chrome. Turn on **Developer mode**, choose **Load unpacked** and select the **`extension/`** folder inside the project.
-3. Click the bike icon in Chrome to open [Bike Around NYC](https://bikenyc.netlify.app/), or reload an existing game tab. Enter a street and get on a bike in the game.
-4. Click **Test 6 s**. The extension simulates 75 W for three seconds, then 200 W for three seconds. **Stop** ends the demo early. The grade stays blank during the demo. This test never opens Bluetooth.
+3. Open Chrome’s **Extensions** menu (puzzle piece) and pin **Zwift in NY** to show the bike icon in the toolbar.
+4. Click the bike icon in Chrome to open [Bike Around NYC](https://bikenyc.netlify.app/), or reload an existing game tab. Enter a street and get on a bike in the game.
+5. Click **Test 6 s**. The extension simulates 75 W for three seconds, then 200 W for three seconds. **Stop** ends the demo early. The grade stays blank during the demo. This test never opens Bluetooth.
 
 ## Connect your bike
 

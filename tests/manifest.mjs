@@ -54,3 +54,12 @@ assert.match(read('connect.js'), /connectNative\('org\.zwiftinny\.bridge'\)/)
 assert.match(read('connect.html'), /<html lang="en">/)
 assert.match(read('hud.js'), /data-id="mph"/)
 console.log('OK · site scope, permissions, extension files, bridge name and local-only checks')
+
+const setup = read('connect.html')
+assert.match(setup, /<title>Zwift in NY · Ride setup<\/title>/)
+for (const size of [16, 32]) {
+  const icon = manifest.icons[size]
+  assert(setup.includes(`rel="icon" type="image/png" sizes="${size}x${size}" href="${icon}"`))
+}
+assert(read('hud.js').includes("connectionLabel('Reload game')"))
+console.log('OK · setup title, tab icons and English reload label')
