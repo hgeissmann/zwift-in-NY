@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Zwift in NY",
   "description": "Use a Wahoo KICKR CORE and Zwift Ride handlebars in Bike Around NYC. Follow GPS routes and race the clock.",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "permissions": ["nativeMessaging"],
   "minimum_chrome_version": "111",
   "background": {
