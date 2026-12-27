@@ -2,6 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <meta http-equiv="x-dns-prefetch-control" content="off" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Zwift in NY · Ride setup</title>
     <link rel="icon" type="image/png" sizes="16x16" href="icons/ride-16.png" />
@@ -127,7 +128,16 @@
             <span>Challenge<small id="raceSummary">Free ride</small></span>
           </button>
         </div>
-        <small id="version"></small>
+        <small class="release">
+          <span id="version"></span>
+          <a
+            href="https://github.com/hgeissmann/zwift-in-NY/releases/latest"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-description="Opens GitHub Releases in a new tab"
+            >Check for updates <svg aria-hidden="true"><use href="#arrow" /></svg>
+          </a>
+        </small>
       </div>
       <div class="panels">
         <section id="deviceSettings" role="tabpanel" aria-labelledby="devicesTab" tabindex="0">
@@ -148,7 +158,8 @@
             </div>
           </div>
           <div id="bridgeHint" class="notice" hidden>
-            Run the installer from the project folder, then scan again.
+            Copy the extension ID below. Double-click <b>Install.command</b> in your Zwift in NY
+            folder and paste the ID when prompted. Once installed, scan again.
             <code id="install"></code>
           </div>
           <div id="devices">

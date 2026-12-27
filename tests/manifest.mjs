@@ -12,6 +12,7 @@ for (const key of [
   'externally_connectable',
   'key',
   'optional_permissions',
+  'update_url',
 ]) {
   assert.equal(manifest[key], undefined)
 }
@@ -61,6 +62,16 @@ console.log('OK · site scope, permissions, extension files, bridge name and loc
 
 const setup = read('connect.html')
 assert.match(setup, /<title>Zwift in NY · Ride setup<\/title>/)
+const updates = setup.match(/<a\s[^>]*>Check for updates\b/)?.[0]
+assert(updates?.includes('href="https://github.com/hgeissmann/zwift-in-NY/releases/latest"'))
+assert(updates.includes('target="_blank"') && updates.includes('rel="noopener noreferrer"'))
+assert.doesNotMatch(setup, /rel="(?:prefetch|preload|prerender|preconnect|dns-prefetch)"|\sping=/i)
+assert.match(setup, /Install\.command/)
+const connect = read('connect.js')
+assert(connect.includes("getElementById('version').textContent"))
+assert(connect.includes('chrome.runtime.getManifest().version'))
+assert(connect.includes("getElementById('install').textContent = chrome.runtime.id"))
+console.log('OK · manual release link, current version and local installer hint')
 for (const size of [16, 32]) {
   const icon = manifest.icons[size]
   assert(setup.includes(`rel="icon" type="image/png" sizes="${size}x${size}" href="${icon}"`))

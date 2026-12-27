@@ -8,7 +8,9 @@ Ride through [Bike Around NYC](https://bikenyc.netlify.app/) on a Wahoo KICKR CO
 
 **Unofficial beta for Google Chrome on macOS.** The extension runs only on `https://bikenyc.netlify.app/`. The game stays online. No Zwift subscription, Strava connection or local game server is required by the extension.
 
-[Try it without a bike](#try-it-without-a-bike) · [Ride setup](#ride-setup) · [Connect your bike](#connect-your-bike) · [Virtual gears](#shift-on-the-handlebars) · [Troubleshooting](#troubleshooting)
+**[Download Zwift-in-NY.zip](https://github.com/hgeissmann/zwift-in-NY/releases/latest/download/Zwift-in-NY.zip)** · [Install](#install-in-chrome) · [Connect your bike](#connect-your-bike) · [Update](#get-updates) · [Troubleshooting](#troubleshooting)
+
+This is a local, unpacked Chrome extension. You can install and update it without Git or a GitHub account. The two Finder shortcuts open Terminal and guide you through the prompts. You never need to type a shell command to install or update.
 
 ## Privacy
 
@@ -18,13 +20,17 @@ Changing any ride preference saves your rider weight, ride mode, power threshold
 
 **Bike Around NYC is a separate online game.** Scripts on its page can read your virtual controls and the overlay, including displayed watts and GPS search text. The game manages its own network requests and storage. [Read the full privacy notice](PRIVACY.md).
 
-## Try it without a bike
+## Install in Chrome
 
-1. Download the source from **Code → Download ZIP**, unzip it and put the folder somewhere permanent.
+1. Download **[Zwift-in-NY.zip](https://github.com/hgeissmann/zwift-in-NY/releases/latest/download/Zwift-in-NY.zip)** from [GitHub Releases](https://github.com/hgeissmann/zwift-in-NY/releases/latest). Unzip it and move the entire **Zwift-in-NY** folder somewhere permanent, preferably in a folder outside cloud sync. Keep the folder name and location unchanged after installation.
 2. Open `chrome://extensions` in Chrome. Turn on **Developer mode**, choose **Load unpacked** and select the **`extension/`** folder inside the project.
 3. Open Chrome’s **Extensions** menu (puzzle piece) and pin **Zwift in NY** to show the bike icon in the toolbar.
-4. Click the bike icon in Chrome to open [Bike Around NYC](https://bikenyc.netlify.app/), or reload an existing game tab. Enter a street and get on a bike in the game.
-5. Click **Test 6 s**. The extension simulates 75 W for three seconds, then 200 W for three seconds. **Stop** ends the demo early. The grade stays blank during the demo. This test never opens Bluetooth.
+4. For resistance and virtual gears, [install the Mac bridge](#1-install-the-mac-bridge-once). You can skip this for the demo.
+
+## Try it without a bike
+
+1. Click the bike icon in Chrome to open [Bike Around NYC](https://bikenyc.netlify.app/), or reload an existing game tab. Enter a street and get on a bike in the game.
+2. Click **Test 6 s**. The extension simulates 75 W for three seconds, then 200 W for three seconds. **Stop** ends the demo early. The grade stays blank during the demo. This test never opens Bluetooth.
 
 ## Ride setup
 
@@ -58,7 +64,7 @@ Routes are for the game only. No device location, map key or separate routing se
 
 | Part | What you need |
 | --- | --- |
-| Computer | Mac with Bluetooth, current Google Chrome and Apple Command Line Tools for the native bridge |
+| Computer | Mac with Bluetooth and current Google Chrome. The installer and updater require macOS 12 or later. The bridge also needs Apple Command Line Tools. |
 | Trainer | Wahoo KICKR CORE or CORE 2 broadcasting Cycling Power. Grade simulation also requires FTMS simulation support. |
 | Steering | Zwift Ride handlebar controllers. The Mac bridge expects a shared Zwift Ride connection. |
 | Game | Bike Around NYC on the linked site, with its tab in focus |
@@ -69,15 +75,12 @@ The original setup used a KICKR CORE and Zwift Ride. CORE 2 discovery is support
 
 The bridge is a small Swift program that Chrome launches on demand. It reads Bluetooth devices and can control the KICKR if you enable grade simulation. Installation builds the program locally. No administrator access or package manager is required.
 
-1. If your Mac does not have the Apple Command Line Tools, run `xcode-select --install` in Terminal and finish the Apple installer.
-2. In `chrome://extensions`, copy the 32-letter **ID** on the **Zwift in NY** card.
-3. Open Terminal in the project root, the folder containing `scripts/`. Replace `YOUR_EXTENSION_ID` with the ID you copied and run the following command.
+1. In `chrome://extensions`, copy the 32-letter **ID** on the **Zwift in NY** card. If the bridge is missing, **Ride setup** also shows this ID after a scan attempt.
+2. In Finder, double-click **Install.command** in your **Zwift-in-NY** folder. Paste the ID into the Terminal window and press **Return**. A blank answer skips the bridge.
+3. If prompted for Apple Command Line Tools, type **y** and press **Return** to open Apple’s installer. Once it finishes, run **Install.command** again and paste the ID.
+4. Wait for **Bridge installed**. Open the game and connect your bike.
 
-```sh
-./scripts/bridge.sh install YOUR_EXTENSION_ID
-```
-
-The installer registers one Chrome extension ID for your macOS user. If you move the extension folder, check the ID again and rerun the installer. If the bridge is missing, the setup page also shows the command with your ID filled in.
+The installer registers one Chrome extension ID for your macOS user. If you move the extension, verify the ID in Chrome and run **Install.command** again. If macOS blocks a downloaded script, check that it came from this release and follow [Apple’s guidance for opening downloaded software](https://support.apple.com/en-us/102445). Leave system security settings enabled.
 
 ### 2. Pair and ride
 
@@ -148,11 +151,29 @@ The timer starts when you return to your bike or ride within 25 m of the selecte
 | Missing GPS or streets | Get on a bike, unpause the game and look for the **GPS** button. Reload the tab if needed. If the street data is unavailable, you can still select a station for a direct bearing. |
 | Missing speed, grade or stations | These come from undocumented game data. A game update may break them. Report the game state and your extension version, with device identifiers removed. |
 
-## Update or uninstall
+**Interrupted update or locked folder?** First check that no update is still running and that you can write to the folder. If the project is incomplete, keep both folders and follow the manual upgrade steps below with a fresh ZIP. A backup from an interrupted update may be partial. If the installed files are intact, use **⌘⇧.** in Finder to show hidden files, remove only the empty `.zwift-in-ny-update.lock` folder and retry. Never bypass a checksum warning. Download the release again from GitHub.
 
-End the ride first. To update, replace the source in place, rerun the installer if the bridge or extension ID changed, click **Reload** in `chrome://extensions` and reload the game.
+## Get updates
 
-To uninstall, run `./scripts/bridge.sh uninstall` from the project root. Remove **Zwift in NY** in `chrome://extensions` and reload the game. See [Privacy](PRIVACY.md) for local files and settings.
+**For notifications**, sign in to GitHub, open the [repository](https://github.com/hgeissmann/zwift-in-NY) and select **Watch → Custom → Releases**. Save your selection. To receive email, check your [GitHub notification settings](https://github.com/settings/notifications). Publishing a release triggers the notification. Ordinary pushes do not.
+
+**Without a GitHub account**, open **Ride setup** and click **Check for updates** next to your installed version. This opens the [latest release](https://github.com/hgeissmann/zwift-in-NY/releases/latest) in a new tab. The extension and bridge never check for updates in the background.
+
+### Update an installed copy
+
+1. Stop grade simulation, disconnect the bike and close **Ride setup**.
+2. Double-click **Update.command** in the folder you originally installed. It checks GitHub for a newer stable release. If one is available, type **y** and press **Return** to install it. Press **Return** alone to cancel.
+3. Wait for the confirmation. In `chrome://extensions`, click **Reload** on the **Zwift in NY** card. Reload the game tab with **⌘R**. Check the version in **Ride setup**.
+
+The updater checks the ZIP against GitHub’s SHA-256 digest, backs up the old project files alongside your folder and replaces them in place. It rebuilds the bridge only when its code or installer changed and the bridge belongs to this copy. Your Chrome preferences stay in your profile. Keep the same folder and extension ID. **Do not remove the extension to update it.**
+
+**Manual upgrade from v0.8.0 or an incompatible release.** Back up your existing ZIP installation. Download the new release and replace the contents of the old project folder with the extracted files, keeping the exact same `extension/` path. Reload the extension and the game. If you use the bridge, run **Install.command** once with the current ID. Future releases use **Update.command**. For a Git checkout, continue updating through Git.
+
+**Need to go back?** Stop and disconnect first. Move the updated folder aside and rename the backup to the original folder name in the same location. Reload the extension, run **Install.command** if you use the bridge, then reload the game.
+
+## Uninstall
+
+Stop grade simulation and disconnect. To remove the Mac bridge, run `./scripts/bridge.sh uninstall` in Terminal from the project folder. Remove **Zwift in NY** in `chrome://extensions` and reload the game. You can then delete the extracted folder and backups. See [Privacy](PRIVACY.md) for local files and settings.
 
 ## Project
 

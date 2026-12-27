@@ -14,13 +14,14 @@ Load `extension/` unpacked as described in the [README](README.md). There is no 
 | In-game GPS | `world.js`, `streets.js`, `navigation.js`, `places.js`, `map.js`, `gps.js` |
 | Timed goals, gears and session control | `challenge.js`, `gears.js`, `trip.js` |
 | Bluetooth, device picker, FTMS | `native/main.swift`, `Devices.swift`, `FTMS.swift` |
-| Local installation | `scripts/bridge.sh` generates a private origin constant and Chrome manifest at install time |
+| Local installation | `Install.command` and `scripts/bridge.sh` build and register the bridge for one Chrome extension ID |
+| Manual updates | `Update.command` and `scripts/update.sh` check the latest stable GitHub Release, validate the ZIP and replace files in place |
 
 The game page adapter reads undocumented runtime fields. The isolated content script validates measurements before use. The Swift bridge separately clamps trainer commands. Keep all three boundaries intact. The game must never enable trainer control.
 
 ## Verification
 
-Run `./scripts/test.sh` with Node.js 24 and Apple Command Line Tools on macOS. No package install is needed. The script runs JavaScript checks, Swift simulations and an install/uninstall test in a disposable home directory. On other operating systems only the JavaScript checks run. The tests do not require a bike.
+Run `./scripts/test.sh` with Node.js 24 and Apple Command Line Tools on macOS. No package install is needed. The script runs shell syntax checks, JavaScript checks, Swift simulations and an installation test in a disposable home directory. The updater tests use offline fixtures for version comparisons, cancellation, invalid archives, backup and recovery. On other operating systems only the shell syntax and JavaScript checks run. The tests do not require a bike.
 
 For UI changes, use a fresh Chrome profile and run this smoke test.
 
@@ -35,6 +36,19 @@ For UI changes, use a fresh Chrome profile and run this smoke test.
 7. With a simulated bridge, test each left shifter (−), each right shifter (+) and the keyboard shortcuts. Check that the power-up buttons never shift. Check the opt-in, gear 12 start, no repeat while held, and reset on stop. Test simultaneous braking, steering, split reports and a return to center. Confirm that GPS search and browser zoom shortcuts never change gears.
    - With the simulated bridge, enable grade manually in **Resistance & gears**. Check that **Stop grade** is reachable in every section. Stop from **Controls** and verify **Grade off**. Repeat without a reset acknowledgment and check that the warning stays visible as you switch sections.
 8. For bridge changes, simulate multiple candidates, stale tokens, trainer refusal and missing acknowledgments first. Report live hardware coverage separately. Never enable grade simulation as part of unattended tests.
+
+## Publishing a stable release
+
+1. Set a three-part numeric version in `extension/manifest.json`. Run the full suite and the Chrome checks above. Confirm that **Check for updates** opens GitHub only on click.
+2. Commit the reviewed files. Build the user download from that commit with the following command.
+
+   ```sh
+   git archive --format=zip --prefix=Zwift-in-NY/ -o Zwift-in-NY.zip HEAD extension native scripts docs tests Install.command Update.command README.md PRIVACY.md SECURITY.md CONTRIBUTING.md LICENSE
+   ```
+
+3. Extract the ZIP and verify both launchers are executable. Test upgrading from the previous release before changing required file names or the bridge refresh interface. Existing copies use the updater shipped in their own version.
+4. Draft a GitHub Release for the tested commit. Use a matching tag such as `v0.8.1`, attach **Zwift-in-NY.zip** and state whether the bridge changed. Verify the [asset digest](https://github.blog/changelog/2025-06-03-releases-now-expose-digests-for-release-assets/) against the local archive. Publish it as the latest stable release.
+5. Test the public ZIP and run **Update.command** from an extracted copy. It should report that no update is needed.
 
 ## Pull requests
 

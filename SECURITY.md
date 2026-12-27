@@ -10,6 +10,12 @@ The bridge requests flat terrain below 10 W. It starts shutdown if no power meas
 
 Virtual gears require a separate opt-in in the setup tab before each activation. A shift changes the selected resistance level only. The setup tab still requires fresh power and valid terrain data before applying a change. The bridge enforces the same hardware limits in all modes. Steering sensitivity does not change the brake threshold.
 
+## Downloading updates
+
+Use the **Zwift-in-NY.zip** asset on the project's GitHub Releases page. A release can change both the Chrome code and the program that controls your trainer. Review the release notes before confirming an update. **Update.command** checks the downloaded ZIP against the SHA-256 digest returned by GitHub. This detects a mismatched download. It cannot protect against a compromised publisher account.
+
+Stop grade simulation, disconnect the bike and close Ride setup before updating. Keep the backup until you have tested the new version. Use a separate Git checkout for development. The ZIP updater replaces the managed directories, including local edits inside them.
+
 ## Reporting a problem
 
 For security flaws, privacy leaks or unsafe trainer behavior, use **Security → Report a vulnerability** on GitHub if available. If private reporting is unavailable, open an issue asking for a private contact channel without including sensitive details or reproduction steps. Do not test against another rider’s equipment.

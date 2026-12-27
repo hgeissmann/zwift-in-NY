@@ -153,6 +153,7 @@ button:disabled {
 #gradeSettings .grade-box {
   margin-top: 8px;
 }
+a:focus-visible,
 button:focus-visible,
 select:focus-visible,
 input:focus-visible,
@@ -329,12 +330,37 @@ h2 {
 [role='tab'][aria-selected='true'] small {
   color: #c4d6c9;
 }
-#version {
+.release {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
   margin: 24px 14px 0;
-  padding-top: 18px;
+  padding-top: 8px;
   border-top: 1px solid var(--edge);
-  font-size: 0.78rem;
+  font-size: 0.8125rem;
   color: #91aaa2;
+}
+.release a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  color: var(--subtle);
+  text-decoration: none;
+  font-weight: 600;
+}
+.release a:hover,
+.release a:focus-visible {
+  color: var(--green);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.release svg {
+  width: 14px;
+  height: 14px;
+  transform: rotate(-45deg);
 }
 [role='tabpanel'] {
   min-width: 0;
@@ -851,10 +877,14 @@ output {
   }
   .rail {
     position: static;
-    margin-bottom: 26px;
+    margin-bottom: 10px;
+  }
+  .release {
+    margin: 4px 6px 0;
+    padding-top: 0;
+    border-top: none;
   }
   h1,
-  #version,
   [role='tab'] small {
     display: none;
   }
@@ -952,9 +982,6 @@ output {
   }
   .layout {
     margin-top: 12px;
-  }
-  .rail {
-    margin-bottom: 18px;
   }
   [role='tab'] {
     font-size: 0.72rem;

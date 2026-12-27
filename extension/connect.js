@@ -3,9 +3,8 @@ import { choose, watchRide, watchPower, watts, RideInput } from './sensors.js'
 import { setupMenu, deviceView } from './setup.js'
 setupMenu()
 const view = deviceView()
-document.getElementById('version').textContent =
-  'Zwift in NY · v' + chrome.runtime.getManifest().version
-document.getElementById('install').textContent = './scripts/bridge.sh install ' + chrome.runtime.id
+document.getElementById('version').textContent = 'v' + chrome.runtime.getManifest().version
+document.getElementById('install').textContent = chrome.runtime.id
 const tabId = Number(location.hash.slice(1))
 const port = chrome.tabs.connect(tabId, { name: 'kickr' })
 const slider = document.querySelector('#max')

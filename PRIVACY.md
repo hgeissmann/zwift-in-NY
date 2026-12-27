@@ -19,11 +19,17 @@ Disconnecting releases the virtual controls. The last readings can remain in the
 
 The extension uses the in-game position, speed, terrain, stations and street data that the game already loads. It calculates routes and challenge progress in the tab, including during keyboard rides. It never requests your real-world location or sends searches or routes to a routing service. The GPS holds your free-ride destination in memory. It clears that destination when you end navigation, start a challenge, reload the game or close the tab.
 
+## Manual update checks
+
+**Check for updates** opens the latest GitHub Release in your browser when you click it. **Update.command** contacts the public GitHub Releases API only when you run it. It compares versions on your Mac and asks before downloading the ZIP. GitHub and its download service receive ordinary request information such as your IP address. The script does not send your extension ID, installed version, preferences or ride data.
+
+The updater backs up the previous project files in a sibling folder. Anything you add inside the managed project directories can end up in that backup. If the project sits in a folder synced by iCloud Drive or another service, that service may also copy the project and its backups to the cloud. Choose a folder outside sync to keep those files local.
+
 ## Installation and removal
 
-Downloading the ZIP contacts GitHub. If you install Apple’s Command Line Tools, macOS downloads them from Apple. The bridge installer builds the bundled Swift code locally. Neither the extension nor the bridge checks GitHub for updates.
+Downloading the ZIP contacts GitHub. If you install Apple’s Command Line Tools, macOS downloads them from Apple. The bridge installer builds the bundled Swift code locally. There are no automatic update checks.
 
-The installer writes the locally compiled program and its ownership marker in `~/Library/Application Support/ZwiftInNY/`. It registers `~/Library/Application Support/Google/Chrome/NativeMessagingHosts/org.zwiftinny.bridge.json` with the program’s absolute path and a single allowed Chrome extension ID. The path can include your macOS username. These files stay outside the source tree.
+The installer writes the locally compiled program, its ownership marker and a local `.extension-path` file identifying the folder to update in `~/Library/Application Support/ZwiftInNY/`. It registers `~/Library/Application Support/Google/Chrome/NativeMessagingHosts/org.zwiftinny.bridge.json` with the program’s absolute path and a single allowed Chrome extension ID. These local paths can include your macOS username. These files stay outside the source tree.
 
 To uninstall, stop grade simulation. Choose **Reset ride preferences** if you want to clear the four saved settings. Disconnect, run `./scripts/bridge.sh uninstall` to remove the bridge, then remove the extension in Chrome.
 
