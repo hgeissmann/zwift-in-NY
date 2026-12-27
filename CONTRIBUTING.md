@@ -8,10 +8,11 @@ Load `extension/` unpacked as described in the [README](README.md). There is no 
 
 | Area | Entry points |
 | --- | --- |
-| Setup and permissions | `extension/manifest.json`, `open.js`, `connect.html`, `connect.js` |
+| Setup and permissions | `extension/manifest.json`, `open.js`, `connect.html`, `connect.js`, `setup.js`, `setup.css`, `bike.svg` |
 | Power and steering | `sensors.js`, `ride.js`, `pad.js` |
 | Game telemetry and display | `world.js`, `terrain.js`, `hud.js` |
-| Timed goals and session control | `challenge.js`, `trip.js` |
+| In-game GPS | `world.js`, `streets.js`, `navigation.js`, `places.js`, `map.js`, `gps.js` |
+| Timed goals, gears and session control | `challenge.js`, `gears.js`, `trip.js` |
 | Bluetooth, device picker, FTMS | `native/main.swift`, `Devices.swift`, `FTMS.swift` |
 | Local installation | `scripts/bridge.sh` generates a private origin constant and Chrome manifest at install time |
 
@@ -24,10 +25,16 @@ Run `./scripts/test.sh` with Node.js 24 and Apple Command Line Tools on macOS. N
 For UI changes, use a fresh Chrome profile and run this smoke test.
 
 1. Enter a street and use **Test 6 s**. Check power, speed in both units and clean shutdown. Confirm mph matches the game’s bike display and the three values stay aligned in a narrow window.
-2. Open **Connect**, set a timed challenge and return to the game. Confirm the heading, countdown and distance update. Check that the clock keeps running during a pause.
+2. Click **Connect**. Check that **Devices** opens first. Tab to the section list and switch between all five sections with **↑** and **↓** in a wide window or **←** and **→** in a narrow one. Test **Home** and **End**. Check visible focus, live summaries and access to **Back to game** from every section.
+   - Change **Steering sensitivity** and all four settings in **Ride preferences**. Start a new session and check that only the four preferences persist. Change sensitivity again and confirm **Reset ride preferences** leaves it unchanged.
+   - Open **Challenge**, set a timed challenge and return to the game. Confirm the heading, countdown and distance update. Check that the clock keeps running during a pause.
 3. Switch tabs. Confirm the game releases steering and throttle. Test disconnect and reconnect.
 4. With a simulated bike only, reload the unpacked extension while a game tab is open. Focus the old tab or click **Connect**. Verify that controls are released, the game waits for a **Reload game** click, and no uncaught context errors appear. Repeat with no active session. After the game reloads, **Connect** should open a new setup tab.
-5. For bridge changes, simulate multiple candidates, stale tokens, trainer refusal and missing acknowledgments first. Report live hardware coverage separately. Never enable grade simulation as part of unattended tests.
+5. With no trainer connected, search for a landmark using **Where to?**. Check the first turn and the distance left. Miss a turn, check the updated route, switch to north up and try the route overview. End navigation. Confirm the game map still opens and typing in search does not steer.
+6. Start a challenge between two stations. Check that the GPS switches from A to B and the timer bar shows the direct bearing only when the GPS is minimized. Check that the route clears on disconnect.
+7. With a simulated bridge, test each left shifter (−), each right shifter (+) and the keyboard shortcuts. Check that the power-up buttons never shift. Check the opt-in, gear 12 start, no repeat while held, and reset on stop. Test simultaneous braking, steering, split reports and a return to center. Confirm that GPS search and browser zoom shortcuts never change gears.
+   - With the simulated bridge, enable grade manually in **Resistance & gears**. Check that **Stop grade** is reachable in every section. Stop from **Controls** and verify **Grade off**. Repeat without a reset acknowledgment and check that the warning stays visible as you switch sections.
+8. For bridge changes, simulate multiple candidates, stale tokens, trainer refusal and missing acknowledgments first. Report live hardware coverage separately. Never enable grade simulation as part of unattended tests.
 
 ## Pull requests
 

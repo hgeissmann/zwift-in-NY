@@ -8,6 +8,8 @@ Grade simulation requires a user click in the extension setup page, recent power
 
 The bridge requests flat terrain below 10 W. It starts shutdown if no power measurement or control heartbeat arrives for 2.2 seconds. It blocks further control and disconnects the trainer after a critical communication failure. Bluetooth interruptions, sleep, force quitting or physical disconnection can prevent a reset. Stop pedaling if resistance changes unexpectedly. Use **Stop grade** and check the trainer before continuing.
 
+Virtual gears require a separate opt-in in the setup tab before each activation. A shift changes the selected resistance level only. The setup tab still requires fresh power and valid terrain data before applying a change. The bridge enforces the same hardware limits in all modes. Steering sensitivity does not change the brake threshold.
+
 ## Reporting a problem
 
 For security flaws, privacy leaks or unsafe trainer behavior, use **Security → Report a vulnerability** on GitHub if available. If private reporting is unavailable, open an issue asking for a private contact channel without including sensitive details or reproduction steps. Do not test against another rider’s equipment.

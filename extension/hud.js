@@ -27,6 +27,10 @@
     #metrics,#challenge,.live aside{background:var(--glass);backdrop-filter:blur(7px);
       box-shadow:inset 0 0 0 1px #ffffff30,0 3px 12px #0002;text-shadow:0 1px 3px #0004}
     #metrics{border-radius:17px;padding:11px 0 9px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+    .live.shifting{width:min(514px,calc(100vw - 20px))}
+    .live.shifting #metrics{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,.82fr)}
+    .metric.gear .value{color:var(--lime)}
+    #gearLimit{font-size:12px;color:#e3efea;font-weight:580}
     .metric{text-align:center;display:grid;grid-template-rows:16px 45px 17px;align-items:center;
       justify-items:center;position:relative}
     .metric+.metric::before{content:'';position:absolute;left:0;top:3px;bottom:4px;width:1px;background:#ffffff42}
@@ -42,6 +46,7 @@
     #slopeUnit{margin-left:-2px}
     #challenge{display:flex;align-items:center;gap:12px;border-radius:12px;margin:6px auto 0;padding:9px 16px;
       color:#eff8f5;font-weight:650;font-size:14px}
+    #challenge[data-guided] :is(#range, #compass){display:none}
     #challenge time{font-weight:750;font-size:22px;line-height:1;color:var(--lime)}
     #challenge[data-state="invalid"] time,#challenge[data-state="lost"] time{color:#ffc984}
     #goal{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
@@ -61,7 +66,7 @@
     .live #stopGrade:hover{background:#734831}
     #warning{margin:6px auto 0;padding:9px 16px;font:650 14px/1.35 system-ui;color:#452507;
       background:#ffd196;border-radius:12px;max-width:min(450px,90vw)}
-    @media(max-width:790px){
+    @media(max-width:855px){
       .live aside{position:static;display:flex;width:fit-content;margin:6px 0 0 auto;padding-left:14px;gap:12px}
     }
     @media(max-width:500px),(max-height:520px){
@@ -94,6 +99,11 @@
     <div class="metric hill" hidden>
       <small><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 19h20V5L2 19Z"/></svg>Grade</small>
       <div class="value"><output id="slope" aria-label="Road grade in percent">—</output><strong id="slopeUnit" hidden>%</strong></div>
+    </div>
+    <div class="metric gear" hidden title="Virtual gear · + harder, − easier">
+      <small><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2.5 2.5m11 11L20 20M4 20l2.5-2.5m11-11L20 4"/></svg>Gear</small>
+      <div class="value"><output id="gear" aria-label="Virtual gear"></output></div>
+      <span id="gearLimit">of 24</span>
     </div>
     </div>
   <div id="challenge" hidden>
@@ -131,6 +141,7 @@
     clock,
     lostPower = false
   const race = new globalThis.NycChallenge()
+  let gps
   const terrain = globalThis.NycTerrain
   const slope = new terrain.Slope()
   let latest = null,
@@ -148,6 +159,52 @@
     time = $('time')
   const displayGrade = (value) => (value === null ? '—' : (value > 0 ? '+' : '') + value.toFixed(1))
   const warning = $('#warning')
+  const gearMetric = $('.gear')
+  let gear = null,
+    armed = false
+  function displayGear(value) {
+    gear = Number.isInteger(value) && value >= 1 && value <= 24 ? value : null
+    panel.classList.toggle('shifting', gear !== null)
+    gearMetric.hidden = gear === null
+    text($('#gear'), gear ?? '')
+  }
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      if (
+        !e.isTrusted ||
+        !port ||
+        gear === null ||
+        !armed ||
+        waiting ||
+        e.repeat ||
+        e.isComposing ||
+        e.ctrlKey ||
+        e.altKey ||
+        e.metaKey ||
+        !document.hasFocus() ||
+        document.hidden ||
+        !latest?.riding ||
+        latest.paused ||
+        performance.now() - received >= 800 ||
+        e
+          .composedPath()
+          .some((node) => node.isContentEditable || node.matches?.('input,textarea,select'))
+      )
+        return
+      const delta =
+        e.key === '+' || e.key === '=' || e.code === 'NumpadAdd'
+          ? 1
+          : e.key === '-' || e.key === '−' || e.code === 'NumpadSubtract'
+            ? -1
+            : 0
+      if (!delta) return
+      e.preventDefault()
+      e.stopPropagation()
+      postToSetup({ kind: 'shift', delta })
+    },
+    true,
+  )
   let waiting = false,
     gradeOffUntil = 0
   function warn(message) {
@@ -156,11 +213,14 @@
   }
   function syncSession(on) {
     waiting = false
+    armed = false
+    displayGear(null)
     if (on) warn('')
     latest = null
     grade = null
     slope.reset()
     race.clear()
+    gps?.follow(null)
     received = -Infinity
     lastSent = -Infinity
     sentStations = false
@@ -196,6 +256,9 @@
       postToSetup({ kind: 'slope', value: canMove ? hill : null, at: Date.now() })
     }
     const progress = race.update(active ? point : null, now)
+    const route = race.route
+    gps?.follow(route ? (route.start === null && route.from) || route.to : null)
+    challenge.toggleAttribute('data-guided', !!gps?.guiding())
     challenge.hidden = !progress
     if (!progress) return
     challenge.dataset.state = progress.state
@@ -257,7 +320,8 @@
     const live = !!(port || demo)
     panel.classList.toggle('live', live)
     panel.classList.toggle('demo', !!demo)
-    for (const node of root.querySelectorAll('.metric')) node.hidden = !live
+    for (const node of root.querySelectorAll('.metric:not(.gear)')) node.hidden = !live
+    gearMetric.hidden = !live || gear === null
     status.hidden = !live
     connectionLabel(port ? 'Disconnect' : 'Connect')
     text(test, demo ? 'Stop' : 'Test 6 s')
@@ -289,8 +353,9 @@
     if (active)
       for (const pad of samples.slice(1)) {
         if (!pad || now - pad.at >= 1400) continue
-        steer += pad.value.right - pad.value.left
-        brake = Math.max(brake, pad.value.brake)
+        const v = pad.split && now - pad.at >= pad.split.keepMs ? pad.split.fresh : pad.value
+        steer += v.right - v.left
+        brake = Math.max(brake, v.brake)
       }
     updateTrip(now, active, power, brake)
     if (!port && !demo) return
@@ -329,7 +394,8 @@
   function requireReload() {
     if (expired) return false
     expired = true
-    const uncertain = !emergency.hidden
+    gps?.dispose()
+    const uncertain = armed
     const priorWarning = warning.hidden ? '' : warning.textContent
     disconnect(false)
     test.hidden = true
@@ -362,8 +428,7 @@
   }
   function lostSetup(previous) {
     if (port !== previous || !checkContext()) return
-    if (!emergency.hidden)
-      warn('Connection lost. Flat grade not confirmed. Stop pedaling and check the KICKR.')
+    if (armed) warn('Connection lost. Flat grade not confirmed. Stop pedaling and check the KICKR.')
     disconnect(false)
   }
   async function openSetup() {
@@ -397,7 +462,7 @@
     if (!event.isTrusted || waiting) return
     if (expired) return location.reload()
     if (!checkContext()) return
-    if (port && !emergency.hidden) {
+    if (port && armed) {
       waiting = true
       reset()
       connectionLabel('Stopping…')
@@ -430,12 +495,17 @@
         else race.clear()
         return
       }
+      if (options.kind === 'gear') {
+        displayGear(value)
+        return
+      }
       if (options.kind === 'resistance') {
         warn(options.warning)
-        if (!emergency.hidden && !options.armed && !options.warning)
-          gradeOffUntil = performance.now() + 2400
+        if (armed && !options.armed && !options.warning) gradeOffUntil = performance.now() + 2400
         if (options.armed) gradeOffUntil = 0
-        emergency.hidden = !options.armed
+        armed = options.armed === true
+        emergency.hidden = !armed
+        if (!armed) displayGear(null)
         if (waiting && !options.armed) {
           if (!options.warning) return disconnect()
           waiting = false
@@ -451,7 +521,8 @@
         if (Number.isFinite(value)) average.add(performance.now(), value)
         else average.clear()
       }
-      samples[index] = value === null ? null : { value, at: performance.now() }
+      samples[index] =
+        value === null ? null : { value, at: performance.now(), split: options.split }
       tick()
     })
   })
@@ -468,4 +539,5 @@
   }
   window.addEventListener('blur', pause)
   document.addEventListener('visibilitychange', pause)
+  gps = globalThis.NycGps(root, checkContext)
 })()

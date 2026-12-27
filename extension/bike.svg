@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="460" height="288" viewBox="0 0 460 288" fill="none">
+  <title>Indoor bike on a direct drive trainer in New York</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#1b352f"/><stop offset="1" stop-color="#386055"/>
+    </linearGradient>
+    <linearGradient id="fade">
+      <stop stop-color="#1b352f"/><stop offset="1" stop-color="#1b352f" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="alloy" x2="0" y2="1">
+      <stop stop-color="#f0f9f0"/><stop offset=".5" stop-color="#d5e6da"/><stop offset="1" stop-color="#a7beb1"/>
+    </linearGradient>
+    <linearGradient id="rim" x2="1" y2=".6">
+      <stop stop-color="#9bb6a5"/><stop offset=".45" stop-color="#344b44"/><stop offset="1" stop-color="#091a17"/>
+    </linearGradient>
+    <pattern id="windows" width="12" height="12" patternUnits="userSpaceOnUse">
+      <path d="M1 2h2m4 0h2m-8 6h2" stroke="#719586" stroke-width="2"/>
+    </pattern>
+    <g id="skyline">
+      <path d="M40 232v-61h25v-23h15v-23h16v33h13v-48h13V92h8v18h12v55h18v-24h19v-15h14v17h14v-25h10V97h7v-8h4V75h4V61h4V40h2v21h4v14h4v14h5v8h8v46h11v-24h16v51h18v-22h17v-18h12v-18h20v42h13v-34h32v45h8v-39h12v-21h15v28h13v-13h16v112Z"/>
+      <path d="M389 157v-57h4v-9h5V78h4V67h3V47h2v20h3v11h4v13h5v9h5v57Z"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h460v288H0z"/>
+  <circle cx="349" cy="111" r="73" fill="#699479" opacity=".34"/>
+  <path d="M0 96h192m-26 8h32m105-44h86m-61 7h94m13 9h25m-178 8h39m-20 8h20m-270 23h89" stroke="#94b7a3" opacity=".18"/>
+  <use href="#skyline" fill="#26483e"/>
+  <use href="#skyline" fill="url(#windows)" opacity=".29"/>
+  <path fill="#213f37" d="M21 239v-48h45v-13h16v13h26v-31h39v-10h11v19h20v25h14v-39h28v36h70v-19h12v-25h26v10h21v-24h12v26h24v10h12v-18h30v-9h33v97Z"/>
+  <g stroke="#527363" opacity=".7">
+    <path d="M18 153q103 25 131-79 14 67 69 92m109 10q52-5 97-76 21 41 36 42"/>
+    <path d="M152 159V74m-9 85V77m-5 9h19m-19 6h19M428 184V99m-8 85v-84m-5 8h18m-18 7h18" stroke-width="3"/>
+    <path d="M80 181v-28m13 28v-33m13 33v-40m13 40v-50m13 50v-71m32 71v-63m14 63v-42m14 42v-29m168 38v-23m11 23v-30m11 30v-37m11 37v-44m11 44v-59m11 59v-73m21 73v-70m13 70v-56"/>
+    <path d="M0 181h460" stroke-width="4"/>
+  </g>
+  <path fill="#203d35" d="M0 222h460v66H0z"/>
+  <path stroke="#446757" opacity=".6" d="M0 222h460M61 237h399M50 261h410m-180-39 140 66m-67-66 107 36m-256-36-85 66m38-66L1 279"/>
+  <path fill="url(#fade)" d="M0 0h146v288H0z"/>
+  <path fill="#102821" d="m49 246 39-12h285l34 13-38 17H78z"/>
+  <path fill="#0b201a" d="M101 243h263l29 9-293 6-37-4Z"/>
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <!-- Trainer stand and flywheel -->
+    <path stroke="#091b18" stroke-width="10" d="m140 196-36 49m50-39 41 39M87 246h31m55 0h30"/>
+    <path stroke="#4d6862" stroke-width="2" d="m139 194-35 47m50-38 41 39M87 243h31m55 0h30"/>
+    <circle cx="118" cy="191" r="40" fill="#0a1a19"/>
+    <circle cx="112" cy="190" r="39" fill="url(#rim)"/>
+    <circle cx="112" cy="190" r="35.5" stroke="#80968f" fill="#162927"/>
+    <circle cx="112" cy="190" r="29" stroke="#304842" stroke-width="5"/>
+    <path d="M90 173a27 27 0 0 1 43-1" stroke="#bad1c5" stroke-width="2"/>
+    <path d="M113 178l35-10 5 23-38 12a13 13 0 0 1-2-25" fill="#0b1919" stroke="#425751"/>
+    <circle cx="112" cy="190" r="8" fill="#2c403c"/><circle cx="112" cy="190" r="3" fill="#0e1b19"/>
+    <path d="m139 185 74 9m-71 2 65 34" stroke="#0a1716" stroke-width="3"/>
+    <!-- Frame, seat post and handlebars -->
+    <path d="M182 129 169 78m141 70 7-63 25-1" stroke="#0a1c19" stroke-width="13"/>
+    <path d="M180 125 169 82m140 41 6-36h23" stroke="#527067" stroke-width="3"/>
+    <path d="m160 75 13 8 16-6" stroke="#b3c9b8" stroke-width="2"/>
+    <path d="M145 67q10-2 23 1l31 2q6 0 5 4l-3 2-27 1-16 3q-12-1-15-9z" fill="#081815" stroke="#648178"/>
+    <path d="m148 69 31 3" stroke="#91aaa0" stroke-width="2"/>
+    <path d="m332 84 19 1 17 10h13l6-11" stroke="#0a1a18" stroke-width="11"/>
+    <path d="m359 92 19 6q14 6 7 19l-9 7-16 1m21-29 10 18" stroke="#0a1a18" stroke-width="8"/>
+    <path d="m342 81 10 1 16 11 13-1 5-10m-3 18q11 6 3 16" stroke="#739386" stroke-width="2"/>
+    <path d="m385 99 5 11" stroke="#bcfa81" stroke-width="3"/>
+    <path d="m316 180 13 64m-4-70 3 28" stroke="#091b17" stroke-width="11"/>
+    <path d="m316 182 12 60" stroke="#6b8277" stroke-width="2"/>
+    <path fill="#0b1c19" d="M311 239h42l16 8-7 6h-46l-6-4z"/>
+    <path fill="#4a6458" d="M311 239h42l16 8h-46z"/>
+    <path fill="#a3bbae" d="m135 178 38-63 11-2 12 33-46 42-9 1z"/>
+    <path fill="url(#alloy)" d="m141 175 35-64h13l107 6 12-10 16 2-1 39-94 72-26-5-25-81-28 48z"/>
+    <path d="m196 131 93 1-67 55z" fill="#36584b"/>
+    <path d="m201 136 77 2-55 44z" fill="#254238"/>
+    <path d="m194 129 97 2-8 7-82-2 21 53-4 8z" fill="#899f95"/>
+    <path d="m221 194 83-67 11 13-91 70z" fill="#e0ede2"/>
+    <path d="m252 180 48-38" stroke="#a1bbaf" stroke-width="1.5"/>
+    <path d="m176 113 113 6" stroke="#f4fff5" stroke-width="3"/>
+    <path d="m227 211 94-71 13 57-10 2-13-41-83 65z" fill="#738f84"/>
+    <path d="m309 107 17 2 2 30 9 58-19 2-13-59Z" fill="url(#alloy)"/>
+    <path d="m310 109 13 2m-146 1 11-1" stroke="#bcfa81" stroke-width="5"/>
+    <path d="m134 178 12-6 69 25-8 26-64-31z" fill="#adc4b7"/>
+    <path d="m144 183 66 23" stroke="#e1efe3" stroke-width="6"/>
+    <circle cx="143" cy="183" r="6" fill="#11231e"/>
+    <path d="m199 216 27-9" stroke="#0c1a17" stroke-width="9"/>
+    <circle cx="214" cy="211" r="22" fill="#0b1916" stroke="#adc4b7" stroke-width="2"/>
+    <circle cx="214" cy="211" r="16" stroke="#455d52" stroke-width="2"/>
+    <path d="m211 211 27 23" stroke="#53685f" stroke-width="8"/>
+    <path d="m213 211 26 23m-6 1h16" stroke="#10221d" stroke-width="6"/>
+    <path d="M231 232h15" stroke="#9eb8a9" stroke-width="2"/>
+    <circle cx="214" cy="211" r="3" fill="#afc7bc"/>
+    <g fill="#b9fa80" stroke="#1b352f" stroke-width="2">
+      <circle cx="112" cy="190" r="5"/><circle cx="382" cy="91" r="5"/>
+    </g>
+    <g stroke="#b9fa80" opacity=".75">
+      <circle cx="112" cy="190" r="11"/><circle cx="382" cy="91" r="11"/>
+    </g>
+  </g>
+</svg>

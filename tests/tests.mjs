@@ -1,5 +1,5 @@
 import { strict as assert } from 'node:assert'
-import { watts, controls, choose } from '../extension/sensors.js'
+import { watts, controls, choose, RideInput } from '../extension/sensors.js'
 const view = (data) => new DataView(Uint8Array.from(data).buffer)
 
 // Inspect the chooser options with a stub. This test never scans for hardware.
@@ -67,6 +67,79 @@ assert.equal(controls(paddle(1, 101)), null)
 assert.equal(controls(view([0x23, 0x1a, 5, 8, 0, 16])), null)
 assert.equal(controls(view([0x19, 8, 0xff])), null)
 console.log('OK · chooser filters, watts, FTMS, buttons, paddles, braking and incomplete reports')
+
+// A neutral reading from the other paddle must not cancel a turn in progress.
+const bars = new RideInput()
+assert.equal(bars.read(paddle(0, -50), 0).value.left, 0.5)
+assert.equal(bars.read(paddle(1, 0), 30).value.left, 0.5)
+assert.equal(bars.read(paddle(1, 0), 151).value.left, 0)
+assert.equal(bars.read(paddle(0, -50, true), 160).value.left, 0.5)
+assert.equal(bars.read(paddle(0, 0), 170).value.left, 0)
+assert.equal(bars.read(paddle(0, -10), 180, 10).value.left, 0.2)
+assert.equal(bars.read(paddle(0, -10), 190, 20).value.left, 0)
+assert.equal(bars.read(paddle(0, -7), 200, 5).value.left, 0.2)
+assert.equal(bars.read(paddle(0, -3), 210, 5).value.left, 0)
+assert.equal(bars.read(paddle(0, 10), 220, 5).value.brake, 0)
+assert.equal(bars.read(paddle(0, 25), 240).value.brake, 0.25)
+assert.deepEqual(bars.read(paddle(0, 0), 250).value, idle)
+assert.deepEqual(bars.read(paddle(1, 35), 260).value, { ...idle, right: 0.35 })
+assert.deepEqual(bars.read(paddle(0, 0), 270).value, { ...idle, right: 0.35 })
+assert.equal(bars.read(paddle(1, 0), 280).value.right, 0)
+assert.deepEqual(bars.read(buttons(1), 300).value, { ...idle, left: 1 })
+assert.equal(bars.read(buttons(0), 310).shift, 0)
+const turning = new RideInput()
+turning.read(paddle(0, -50), 0)
+const held = turning.read(buttons(0x100), 20)
+assert.equal(held.value.left, 0.5)
+assert.equal(held.shift, -1)
+assert.equal(held.split.keepMs, 130)
+assert.deepEqual(held.split.fresh, idle)
+assert.equal(turning.read(buttons(0), 50).value.left, 0.5)
+assert.equal(turning.read(buttons(0), 151).value.left, 0)
+turning.read(paddle(1, -40), 250)
+const braking = turning.read(paddle(0, -50), 270)
+assert.deepEqual(braking.value, { left: 0.5, right: 0, brake: 0.4 })
+assert.equal(braking.split.fresh.left, 0.5)
+assert.equal(braking.split.fresh.brake, 0)
+assert.equal(turning.read(paddle(1, 0), 280).value.brake, 0)
+assert.equal(turning.read(paddle(1, 0), 290).value.left, 0.5)
+assert.deepEqual(turning.read(paddle(0, 0), 300).value, idle)
+for (const [mask, delta] of [
+  [0x0100, -1],
+  [0x0200, -1],
+  [0x0300, -1], // Both left shifters together count as one press.
+  [0x1000, 1],
+  [0x2000, 1],
+  [0x3000, 1],
+]) {
+  const change = bars.read(buttons(mask), 320)
+  assert.deepEqual(change.value, idle)
+  assert.equal(change.pressed, delta)
+  assert.equal(change.shift, delta)
+  assert.equal(bars.read(paddle(0, 0), 400).shift, 0)
+  assert.equal(bars.read(buttons(mask), 600).shift, 0)
+  assert.equal(bars.read(buttons(0), 650).shift, 0)
+}
+// Action buttons, power-ups and power buttons must never change resistance.
+for (const mask of [0x80, 0x400, 0x800, 0x4000, 0x8000]) {
+  const other = bars.read(buttons(mask), 700)
+  assert.equal(other.shift, 0)
+  assert.equal(other.pressed, 0)
+  bars.read(buttons(0), 720)
+}
+// Opposite hands cancel. Releasing just one side cannot trigger a delayed shift.
+assert.equal(bars.read(buttons(0x1200), 750).shift, 0)
+assert.equal(bars.read(buttons(0x200), 770).shift, 0)
+assert.equal(bars.read(buttons(0), 780).shift, 0)
+assert.equal(bars.read(view([0x23, 8, 15]), 790).shift, 0)
+const sequence = new RideInput()
+const shifts = [0x100, 0, 0x200, 0, 0x1000, 0, 0x2000, 0]
+assert.deepEqual(
+  shifts.map((mask, i) => sequence.read(buttons(mask), i * 200).shift),
+  [-1, 0, -1, 0, 1, 0, 1, 0],
+)
+assert.equal(bars.read(view([0x23, 26, 4, 8]), 800), null)
+console.log('OK · independent paddles, release, brake thresholds and both shifter pairs')
 
 await import('../extension/ride.js')
 const { speedReading, Road, PowerWindow, acceleration } = globalThis.NycRide

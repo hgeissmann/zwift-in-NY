@@ -1,4 +1,4 @@
-import './terrain.js'
+import { VirtualGears } from './gears.js'
 
 // Only a user action in this extension page can enable trainer control.
 // Treat game coordinates as untrusted input. Never forward them as commands.
@@ -7,6 +7,13 @@ export function setupTrip(port, send) {
   const button = $('gradeToggle'),
     strength = $('strength'),
     status = $('slopeStatus')
+  const virtual = $('virtualGears'),
+    gearUp = $('gearUp'),
+    gearDown = $('gearDown'),
+    gears = new VirtualGears()
+  virtual.checked = false
+  let requested = false,
+    pedaling = false
   const from = $('from'),
     to = $('to'),
     minutes = $('minutes'),
@@ -25,18 +32,65 @@ export function setupTrip(port, send) {
     lastSlope = -Infinity,
     powerExpiry
   const freshPower = () => performance.now() - lastPower < 2100
-  function power() {
+  function power(watts) {
+    if (closed) return
+    if (!Number.isFinite(watts) || watts < 0) {
+      pedaling = false
+      lastPower = -Infinity
+      if (state === 'on') send({ op: 'flat' })
+      show()
+      return
+    }
+    pedaling = watts >= 10
     const stale = !freshPower()
     lastPower = performance.now()
     if (stale && available) show()
     clearTimeout(powerExpiry)
     powerExpiry = setTimeout(() => {
-      if (!closed && available && !active()) show()
+      if (!closed && available) show()
     }, 2150)
   }
   const active = () => ['starting', 'on', 'stopping'].includes(state)
   const relay = (data) => {
     if (!closed) port.postMessage(data)
+  }
+  function showGear() {
+    const value = gears.value
+    const disabled = closed || state !== 'on' || value === null || !freshPower()
+    gearUp.disabled = disabled || value === 24
+    gearDown.disabled = disabled || value === 1
+    $('shiftControls').hidden = value === null
+    $('gearValue').textContent = value === null ? 'Off' : 'Gear ' + value + ' / 24'
+    if (value !== null)
+      $('gradeSummary').textContent =
+        'Gear ' + value + ' · ' + Number(strength.value) * 100 + '% share'
+  }
+  function publishGear() {
+    showGear()
+    relay({ kind: 'gear', value: gears.value })
+  }
+  function shift(delta) {
+    if (closed || state !== 'on' || !freshPower()) return
+    if (gears.shift(delta, performance.now())) publishGear()
+  }
+  gearDown.onclick = (e) => {
+    if (e.isTrusted) shift(-1)
+  }
+  gearUp.onclick = (e) => {
+    if (e.isTrusted) shift(1)
+  }
+  function resetGears() {
+    requested = false
+    virtual.checked = false
+    if (strength.value === '0') strength.value = '0.5'
+    if (gears.value === null) return
+    gears.reset()
+    publishGear()
+  }
+  function validMode() {
+    return (
+      ['1', '0.5', '0.25'].includes(strength.value) || (strength.value === '0' && virtual.checked)
+    )
   }
   function show() {
     const warn = !!trouble
@@ -50,30 +104,53 @@ export function setupTrip(port, send) {
           : state === 'stopping'
             ? 'Resetting…'
             : 'Grade off'
+    button.hidden = active()
     button.disabled =
-      closed ||
-      (!active() && (!available || !freshPower())) ||
-      state === 'stopping' ||
-      !!pendingClose
-    button.textContent = active() ? 'Stop grade' : 'Enable grade'
-    strength.disabled = active() || closed
-    $('slopeSummary').textContent = state === 'off' && !warn ? 'Off' : label
+      closed || active() || !available || !freshPower() || !validMode() || !!pendingClose
+    strength.disabled = virtual.disabled = active() || closed
+    if (active() || warn) $('gradeOff').hidden = true
+    $('activeGrade').hidden = !active()
+    const setupLabel = state === 'on' && current === null ? 'Grade on' : label
+    $('activeLabel').textContent = setupLabel
+    $('stopGrade').disabled = !active() || state === 'stopping' || closed
+    $('stopGrade').textContent = state === 'stopping' ? 'Resetting…' : 'Stop grade'
+    const alert = $('safetyNotice')
+    alert.hidden = !warn
+    if (alert.textContent !== trouble) alert.textContent = trouble
+    $('gradeSummary').dataset.armed = String(active() || warn)
+    $('gradeSummary').textContent =
+      state === 'on'
+        ? Number(strength.value) * 100 + '% grade share'
+        : state === 'off' && !warn
+          ? 'Off'
+          : label
+    showGear()
+    $('slopeSummary').textContent = setupLabel
+    $('hillExample').textContent =
+      strength.value === '0'
+        ? 'Only gear changes affect resistance.'
+        : 'A 2% hill adds ' + Number(strength.value) * 2 + '% on the trainer.'
     status.dataset.warning = String(warn)
-    status.textContent =
-      trouble ||
-      (active()
-        ? label + ' · Grade changes as you pedal in the game.'
-        : available
-          ? freshPower()
-            ? 'Grade off · Your KICKR supports grade simulation.'
-            : 'Grade off · Waiting for power. Pedal for a moment.'
-          : 'Connect your KICKR using the Mac bridge.')
-    if (warn) $('gradeSettings').open = true
+    let guidance = 'Connect your KICKR using the Mac bridge.'
+    if (trouble) guidance = trouble
+    else if (closed) guidance = 'Reconnect from the game to start a new session.'
+    else if (state === 'on')
+      guidance = freshPower()
+        ? 'Return to the game to feel the resistance. Stop grade before changing settings.'
+        : 'Waiting for fresh power. Check the KICKR.'
+    else if (active()) guidance = 'Waiting for the KICKR to confirm.'
+    else if (!validMode()) guidance = 'Select virtual gears to use 0% road grade.'
+    else if (available)
+      guidance = freshPower() ? 'Your KICKR is ready.' : 'Waiting for power. Pedal for a moment.'
+    if (status.textContent !== guidance) status.textContent = guidance
     relay({ kind: 'resistance', label, armed: active(), warning: trouble })
   }
+  virtual.onchange = strength.onchange = show
+  showGear()
   function finish(stateMessage, failed = false) {
     clearTimeout(deadline)
     state = 'off'
+    resetGears()
     current = null
     trouble = stateMessage
     if (failed) available = false
@@ -86,6 +163,7 @@ export function setupTrip(port, send) {
     if (!active() || state === 'stopping') return
     clearTimeout(deadline)
     state = 'stopping'
+    resetGears()
     show()
     deadline = setTimeout(
       () => finish('Flat grade not confirmed. Stop pedaling and check the KICKR.', true),
@@ -93,10 +171,15 @@ export function setupTrip(port, send) {
     )
     send({ op: 'stop' })
   }
+  // A persistent stop control is available outside the resistance panel.
+  // Never reuse the toggle here. A late click must not start resistance.
+  $('stopGrade').onclick = (event) => {
+    if (event.isTrusted && !closed) stop()
+  }
   button.onclick = (e) => {
-    if (!e.isTrusted || closed) return
-    if (active()) return stop()
-    if (!available || !freshPower()) return
+    if (!e.isTrusted || closed || active()) return
+    if (!available || !freshPower() || !validMode()) return
+    requested = virtual.checked
     trouble = ''
     state = 'starting'
     current = null
@@ -117,6 +200,8 @@ export function setupTrip(port, send) {
         if (state === 'starting') {
           clearTimeout(deadline)
           state = 'on'
+          gears.reset(requested)
+          publishGear()
           show()
         }
         break
@@ -127,6 +212,7 @@ export function setupTrip(port, send) {
         }
         break
       case 'ftmsIdle':
+        if (active()) $('gradeOff').hidden = false
         finish('')
         break
       case 'ftmsMissing':
@@ -159,6 +245,8 @@ export function setupTrip(port, send) {
   }
   function close(cb) {
     closed = true
+    $('raceSummary').textContent = 'Session ended'
+    notice.textContent = 'Reconnect from the game to set a challenge.'
     clearInterval(timer)
     clearTimeout(powerExpiry)
     plan.disabled = true
@@ -219,8 +307,8 @@ export function setupTrip(port, send) {
     })
     for (const f of [from, to, minutes]) f.disabled = race
     plan.textContent = race ? 'Clear challenge' : 'Set challenge'
-    $('raceSummary').textContent = race ? 'Goal · ' + minutes.value + ' min' : 'Set a goal'
-    if (race) notice.textContent = 'Return to the game and follow the arrow.'
+    $('raceSummary').textContent = race ? 'Goal · ' + minutes.value + ' min' : 'Free ride'
+    if (race) notice.textContent = 'Return to the game and follow the GPS.'
     else describe()
   }
   // Chrome can throttle data from the background game tab.
@@ -242,16 +330,23 @@ export function setupTrip(port, send) {
     if (closed) return
     if (msg.kind === 'stations') selectStations(msg.list)
     if (msg.kind === 'stopSlope') stop()
+    if (msg.kind === 'shift') shift(msg.delta)
     if (msg.kind === 'slope' && (state === 'on' || state === 'starting')) {
       lastSlope = performance.now()
-      const age = Date.now() - msg.at
-      const value = globalThis.NycTerrain.trainerGrade(msg.value, Number(strength.value))
+      const age = Number.isFinite(msg.at) ? Date.now() - msg.at : Infinity
+      const value = validMode() ? gears.grade(msg.value, Number(strength.value)) : null
       send(
-        value !== null && freshPower() && age >= 0 && age < 850
+        state === 'on' &&
+          !document.hasFocus() &&
+          pedaling &&
+          value !== null &&
+          freshPower() &&
+          age >= 0 &&
+          age < 850
           ? { op: 'grade', value }
           : { op: 'flat' },
       )
     }
   })
-  return { event, lost, close, disconnect, power }
+  return { event, lost, close, disconnect, power, shift }
 }

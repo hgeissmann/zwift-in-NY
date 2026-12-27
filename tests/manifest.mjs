@@ -20,8 +20,12 @@ const files = new Set([
   'manifest.json',
   'connect.html',
   'connect.js',
+  'setup.js',
+  'setup.css',
+  'bike.svg',
   'sensors.js',
   'trip.js',
+  'gears.js',
 ])
 for (const entry of manifest.content_scripts) {
   assert.deepEqual(entry.matches, ['https://bikenyc.netlify.app/*'])
@@ -61,5 +65,20 @@ for (const size of [16, 32]) {
   const icon = manifest.icons[size]
   assert(setup.includes(`rel="icon" type="image/png" sizes="${size}x${size}" href="${icon}"`))
 }
+const ids = [...setup.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1])
+assert.equal(ids.length, new Set(ids).size)
+const tabs = [...setup.matchAll(/<button[^>]*role="tab"[^>]*>/g)]
+assert.equal(tabs.length, 5)
+assert.equal(tabs.filter(([tag]) => tag.includes('aria-selected="true"')).length, 1)
+for (const [tab] of tabs) {
+  const panelId = tab.match(/aria-controls="([^"]+)"/)[1]
+  const tabId = tab.match(/id="([^"]+)"/)[1]
+  const panel = setup.match(new RegExp('<section[^>]*id="' + panelId + '"[^>]*>'))[0]
+  assert(panel.includes('role="tabpanel"') && panel.includes('aria-labelledby="' + tabId + '"'))
+  assert.equal(panel.includes('hidden'), !tab.includes('aria-selected="true"'))
+}
+assert(setup.includes('href="setup.css"') && setup.includes('src="bike.svg"'))
+assert.doesNotMatch(read('bike.svg'), /<script|<foreignObject|href="(?!#)/i)
+assert.doesNotMatch(read('setup.css'), /@import|url\s*\(/i)
 assert(read('hud.js').includes("connectionLabel('Reload game')"))
 console.log('OK · setup title, tab icons and English reload label')

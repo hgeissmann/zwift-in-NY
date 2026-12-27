@@ -1,7 +1,10 @@
 import { setupTrip } from './trip.js'
-import { choose, watchRide, watchPower, watts, controls } from './sensors.js'
+import { choose, watchRide, watchPower, watts, RideInput } from './sensors.js'
+import { setupMenu, deviceView } from './setup.js'
+setupMenu()
+const view = deviceView()
 document.getElementById('version').textContent =
-  'Bluetooth · v' + chrome.runtime.getManifest().version
+  'Zwift in NY · v' + chrome.runtime.getManifest().version
 document.getElementById('install').textContent = './scripts/bridge.sh install ' + chrome.runtime.id
 const tabId = Number(location.hash.slice(1))
 const port = chrome.tabs.connect(tabId, { name: 'kickr' })
@@ -13,8 +16,6 @@ const slots = buttons.map(() => ({}))
 let closed = false
 let nativePort, stale
 const nativeButton = document.querySelector('#native')
-const macState = document.querySelector('#macState')
-const reading = document.querySelector('#reading')
 const manual = document.querySelector('#manual')
 const trip = setupTrip(port, (message) => nativePort?.postMessage(message))
 slider.value = localStorage.maxWatts || 250
@@ -33,6 +34,10 @@ function preferences() {
 }
 function updateSettings(save = true) {
   const options = preferences()
+  document.getElementById('resetNote').textContent = ''
+  document.getElementById('rideSummary').textContent = direct.checked
+    ? 'Direct · ' + slider.value + ' W'
+    : 'Road · ' + mass.value + ' kg'
   if (save) {
     localStorage.maxWatts = slider.value
     localStorage.riderKg = mass.value
@@ -54,15 +59,76 @@ document.getElementById('reset').onclick = () => {
   document.querySelector('[value=road]').checked = true
   document.querySelector('[value=smooth]').checked = true
   updateSettings(false)
+  document.getElementById('resetNote').textContent = 'Defaults restored.'
 }
-for (const input of document.querySelectorAll('input:not(#minutes)'))
+for (const input of document.querySelectorAll('#preferences input'))
   input.addEventListener('input', updateSettings)
 updateSettings(false)
-function forward(index, value) {
-  port.postMessage({ index, value, ...(index === 0 ? preferences() : {}) })
+const threshold = () => Number(document.getElementById('thresholdSteer').value)
+const lastControl = document.getElementById('lastControl')
+const readings = new Map()
+function renderTravel() {
+  const draw = (side) => {
+    let n = null
+    for (const values of readings.values()) {
+      const raw = values[side]
+      if (raw !== null && (n === null || Math.abs(raw) > Math.abs(n))) n = raw
+    }
+    const id = side === 0 ? 'left' : 'right'
+    const brake = side === 0 ? n > 0 : n < 0
+    const text = n === null ? '—' : !n ? '0%' : Math.abs(n) + (brake ? '% in' : '% out')
+    const label = document.getElementById(id + 'Reading')
+    if (label.textContent === text) return
+    label.textContent = text
+    const bar = document.getElementById(id + 'Travel')
+    bar.style.left = 50 + Math.min(n, 0) / 2 + '%'
+    bar.style.width = Math.abs(n) / 2 + '%'
+    bar.classList.toggle('brake', brake)
+  }
+  draw(0)
+  draw(1)
+}
+function resetInputs(slot) {
+  if (slot === undefined) readings.clear()
+  else readings.delete(slot)
+  renderTravel()
+  if (readings.size) return
+  lastControl.textContent = 'Move a paddle or press a handlebar button.'
+}
+function showInput(frame, slot = 1) {
+  readings.set(slot, frame.travel)
+  renderTravel()
+  const { value, pressed } = frame
+  const label = value.brake
+    ? 'Braking'
+    : value.left
+      ? '← Left'
+      : value.right
+        ? 'Right →'
+        : 'Centered'
+  const action = pressed ? (pressed > 0 ? 'Right shifter +' : 'Left shifter −') : label
+  if (action !== 'Centered') lastControl.textContent = 'Last input · ' + action
+  return action
+}
+function forward(index, value, split) {
+  port.postMessage({ index, value, ...(index === 0 ? preferences() : { split }) })
 }
 
+function showChromeDevices() {
+  if (closed) return
+  const active = slots.some((s) => s.device)
+  view.reset(active ? 'chrome' : 'idle')
+  if (!active) return
+  // A second Web Bluetooth controller may still be pairing or have no readings.
+  // Never let that hide an already connected side.
+  const pad = slots.slice(1).find((s) => s.ready) || slots.slice(1).find((s) => s.device)
+  const trainer = slots[0]
+  if (trainer.device)
+    view.update('trainer', trainer.phase || 'pending', trainer.device.name, trainer.reading)
+  if (pad) view.update('ride', pad.ready ? 'ready' : 'pending', pad.device.name, pad.reading)
+}
 function clear(index, message) {
+  if (index) resetInputs(index)
   const old = slots[index]
   slots[index] = {}
   clearTimeout(old.timeout)
@@ -71,6 +137,11 @@ function clear(index, message) {
   b.textContent = 'Connect'
   b.disabled = closed
   b.className = ''
+  b.setAttribute(
+    'aria-label',
+    'Connect ' + b.previousElementSibling.firstElementChild.textContent + ' with Chrome',
+  )
+  showChromeDevices()
   b.previousElementSibling.lastElementChild.textContent = message
   nativeButton.disabled = closed || buttons.some((b) => b.disabled) || slots.some((s) => s.device)
   if (!closed) port.postMessage({ index, value: null })
@@ -78,9 +149,10 @@ function clear(index, message) {
 function closeAll() {
   if (closed) return
   closed = true
-  trip.close(() => stopMac('Session ended'))
+  trip.close(() => stopMac('Reconnect from the game to start a new session.'))
   buttons.forEach((b, i) => clear(i, 'Offline'))
   document.querySelector('#back').disabled = true
+  info.hidden = false
   info.textContent = 'Session ended. Close this tab and reconnect from the game.'
 }
 port.onDisconnect.addListener(closeAll)
@@ -106,6 +178,7 @@ buttons.forEach((button, index) => {
       if (slots.some((other) => other.device?.id === device.id))
         throw Error('Already connected. Choose another device.')
       slot.device = device
+      showChromeDevices()
       device.addEventListener(
         'gattserverdisconnected',
         () => {
@@ -117,23 +190,30 @@ buttons.forEach((button, index) => {
       const server = await device.gatt.connect()
       if (slots[index] !== slot) return server.disconnect()
       label.textContent = index ? 'Move a paddle to test it.' : 'Waiting for power…'
-      await (index === 0 ? watchPower : watchRide)(server, (value) => {
-        if (slots[index] !== slot || closed) return
-        clearTimeout(slot.timeout)
-        slot.seen = true
-        const action =
-          index === 0
-            ? value + ' W'
-            : value.brake
-              ? 'Braking'
-              : value.left
-                ? '← Left'
-                : value.right
-                  ? 'Right →'
-                  : 'Centered'
-        label.textContent = (device.name || 'Bluetooth') + ' · ' + action
-        forward(index, value)
-      })
+      await (index === 0 ? watchPower : watchRide)(
+        server,
+        (value, frame) => {
+          if (slots[index] !== slot || closed) return
+          clearTimeout(slot.timeout)
+          slot.seen = true
+          const action = index === 0 ? value + ' W' : showInput(frame, index)
+          label.textContent = (device.name || 'Bluetooth') + ' · ' + action
+          slot.reading = action
+          slot.phase = 'ready'
+          if (index === 0) {
+            slot.timeout = setTimeout(() => {
+              if (closed || slots[0] !== slot) return
+              slot.phase = 'stale'
+              slot.reading = ''
+              label.textContent = 'Power signal lost. Pedal or reconnect.'
+              view.update('trainer', 'stale', device.name)
+            }, 3500)
+          }
+          view.update(index ? 'ride' : 'trainer', 'ready', device.name, action)
+          forward(index, value, frame?.split)
+        },
+        threshold,
+      )
       if (slots[index] !== slot) return
       if (!slot.seen)
         slot.timeout = setTimeout(() => {
@@ -142,6 +222,12 @@ buttons.forEach((button, index) => {
               ? 'No input yet. Try the directional pad, then the other controller.'
               : 'No reading. Pedal or reconnect the KICKR.'
         }, 12000)
+      slot.ready = true
+      showChromeDevices()
+      button.setAttribute(
+        'aria-label',
+        'Disconnect ' + button.previousElementSibling.firstElementChild.textContent,
+      )
       button.textContent = 'Disconnect'
       button.className = 'on'
       button.disabled = false
@@ -165,7 +251,6 @@ buttons.forEach((button, index) => {
   }
 })
 
-const devices = document.getElementById('devices')
 const deviceNote = document.getElementById('deviceNote')
 const bridgeHint = document.getElementById('bridgeHint')
 const pickers = new Map()
@@ -242,14 +327,11 @@ function stopMac(message) {
   nativePort = null
   active?.disconnect()
   trip.lost()
+  resetInputs()
   clearTimeout(stale)
   resetPickers()
-  devices.hidden = true
-  nativeButton.textContent = 'Scan for devices'
-  nativeButton.className = ''
+  view.reset(closed ? 'closed' : 'idle', message)
   nativeButton.disabled = closed
-  macState.textContent = message
-  reading.hidden = true
   manual.hidden = closed || !navigator.bluetooth
   if (active && !closed) {
     for (const index of [0, 1]) port.postMessage({ index, value: null })
@@ -258,8 +340,12 @@ function stopMac(message) {
 
 nativeButton.onclick = (event) => {
   if (!event.isTrusted) return
-  if (nativePort) return trip.disconnect(() => stopMac('Bike disconnected'))
-  if (closed || slots.some((s) => s.device)) return
+  if (closed) return
+  if (nativePort) {
+    nativeButton.disabled = true
+    return trip.disconnect(() => stopMac('Bike disconnected'))
+  }
+  if (slots.some((s) => s.device)) return
   const fail = () => {
     stopMac('Mac bridge unavailable. Check your installation.')
     bridgeHint.hidden = false
@@ -274,20 +360,12 @@ nativeButton.onclick = (event) => {
   manual.open = false
   manual.hidden = true
   resetPickers()
-  devices.hidden = false
-  nativeButton.textContent = 'Disconnect'
-  nativeButton.className = 'on'
-  let trainer = 'Select your trainer',
-    bar = 'select your handlebars',
-    w = '',
-    direction = ''
-  function refresh() {
-    macState.textContent = trainer + ' · ' + bar
-    reading.textContent = [w, direction].filter(Boolean).join('   ')
-    reading.hidden = !reading.textContent
+  view.reset('bridge')
+  let rideInput = new RideInput()
+  const selected = (kind) => {
+    const { select } = pickers.get(kind)
+    return select.value ? select.selectedOptions[0].textContent : ''
   }
-
-  refresh()
   link.onDisconnect.addListener(() => {
     const error = chrome.runtime.lastError
     if (nativePort === link) {
@@ -300,7 +378,7 @@ nativeButton.onclick = (event) => {
     const { type, data = [] } = message
     if (type.startsWith('ftms')) return trip.event(type, data)
     if (closed) return
-    const view = new DataView(Uint8Array.from(data).buffer)
+    const packet = new DataView(Uint8Array.from(data).buffer)
     switch (type) {
       case 'scanning':
         return resetPickers()
@@ -320,61 +398,51 @@ nativeButton.onclick = (event) => {
         )
       case 'powerFound':
         connection('trainer', true)
-        trainer = 'KICKR detected'
+        view.update('trainer', 'pending', 'Waiting for power…')
         break
       case 'rideFound':
         connection('ride', true)
-        bar = 'handlebars detected'
+        view.update('ride', 'pending', 'Waiting for handlebars…')
         break
       case 'rideReady':
-        bar = 'handlebars connected'
+        view.update('ride', 'ready', selected('ride'))
         break
       case 'powerLost':
       case 'powerError':
         trip.lost()
         connection('trainer', false)
-        trainer = 'KICKR disconnected'
-        w = '— W'
+        view.update('trainer', 'lost')
         forward(0, null)
         clearTimeout(stale)
         break
       case 'rideLost':
       case 'rideError':
         connection('ride', false)
-        bar = 'handlebars disconnected'
-        direction = ''
+        rideInput = new RideInput()
+        resetInputs()
+        view.update('ride', 'lost')
         forward(1, null)
         break
       case 'power': {
-        const value = watts(view)
+        const value = watts(packet)
         if (value === null) return
-        trip.power()
-        trainer = 'KICKR connected'
-        w = value + ' W'
+        trip.power(value)
+        view.update('trainer', 'ready', selected('trainer'), value + ' W')
         forward(0, value)
         clearTimeout(stale)
         stale = setTimeout(() => {
-          w = '— W'
-          trainer = 'Power signal lost'
-          refresh()
+          view.update('trainer', 'stale', 'Pedal to wake the KICKR.')
         }, 3500)
         break
       }
       case 'ride': {
-        const value = controls(view)
-        if (!value) return
-        bar = 'handlebars connected'
-        direction = value.brake
-          ? 'Braking'
-          : value.left
-            ? '← Left'
-            : value.right
-              ? 'Right →'
-              : 'Centered'
-        forward(1, value)
+        const frame = rideInput.read(packet, performance.now(), threshold())
+        if (!frame) return
+        view.update('ride', 'ready', selected('ride'), showInput(frame))
+        forward(1, frame.value, frame.split)
+        if (frame.shift) trip.shift(frame.shift)
         break
       }
     }
-    refresh()
   })
 }

@@ -48,16 +48,16 @@ function fields(bytes) {
   }
   return result
 }
-export function controls(v) {
-  if (!v || v.byteLength < 3 || ![0x07, 0x23].includes(v.getUint8(0))) return null
+// The Ride can send one or both analog channels in a report. A missing
+// channel is not the same as an explicit zero for that paddle.
+function report(v) {
+  if (!v || v.byteLength < 3 || v.byteLength > 128 || ![0x07, 0x23].includes(v.getUint8(0)))
+    return null
   const data = new Uint8Array(v.buffer, v.byteOffset + 1, v.byteLength - 1)
   try {
-    let left = 0,
-      right = 0,
-      brake = 0,
-      known = false
+    let mask = null
+    const travel = [null, null]
     const entries = fields(data)
-    // Ride controllers either group paddles in field 2 or repeat field 3.
     for (const [id, val] of entries.slice()) {
       if (id === 2 && val instanceof Uint8Array) {
         for (const [child, bytes] of fields(val)) {
@@ -66,27 +66,75 @@ export function controls(v) {
       }
     }
     for (const [id, val] of entries) {
-      if (id === 1 && Number.isInteger(val) && val > 1) {
-        known = true
-        if (!(val & 1)) left = 1
-        if (!(val & 4)) right = 1
-        if (!(val & 8)) brake = 1
-      }
+      if (id === 1 && Number.isInteger(val) && val > 1) mask = val
       if (id !== 3 || !(val instanceof Uint8Array)) continue
       const { 1: side = 0, 2: raw = 0 } = Object.fromEntries(fields(val))
       if (![0, 1].includes(side) || !Number.isInteger(raw)) continue
       const tilt = (raw >>> 1) ^ -(raw & 1)
-      if (Math.abs(tilt) > 100) continue
-      known = true
-      if (Math.abs(tilt) < 20) continue
-      const force = Math.abs(tilt) / 100
-      if (side === 0 && tilt < 0) left = Math.max(left, force)
-      else if (side === 1 && tilt > 0) right = Math.max(right, force)
-      else brake = Math.max(brake, force)
+      if (Math.abs(tilt) <= 100) travel[side] = tilt
     }
-    return known ? { left, right, brake } : null
+    if (mask === null && travel.every((n) => n === null)) return null
+    return { travel, mask, ride: v.getUint8(0) === 0x23 }
   } catch {
     return null
+  }
+}
+
+function steering(travel, mask, threshold) {
+  const [l, r] = travel
+  const left = l <= -threshold ? Math.max(0.2, -l / 100) : 0
+  const right = r >= threshold ? Math.max(0.2, r / 100) : 0
+  const brake = Math.max(l >= 20 ? l / 100 : 0, r <= -20 ? -r / 100 : 0)
+  return {
+    left: mask !== null && !(mask & 1) ? 1 : left,
+    right: mask !== null && !(mask & 4) ? 1 : right,
+    brake: mask !== null && !(mask & 8) ? 1 : brake,
+  }
+}
+
+export function controls(v) {
+  const frame = report(v)
+  return frame ? steering(frame.travel, frame.mask, 20) : null
+}
+
+// One instance per device. Keep split analog samples together for a short
+// window. A center or brake report for the same side always takes effect now.
+export class RideInput {
+  raw = [null, null]
+  at = [-Infinity, -Infinity]
+  held = false
+
+  read(v, now = performance.now(), threshold = 20) {
+    const frame = report(v)
+    if (!frame) return null
+    const { mask, travel, ride } = frame
+    let keepMs = Infinity
+    for (const i of [0, 1]) {
+      if (travel[i] !== null) {
+        this.raw[i] = travel[i]
+        this.at[i] = now
+      } else {
+        const remaining = this.at[i] + 150 - now
+        if (remaining <= 0) this.raw[i] = null
+        else if (this.raw[i]) keepMs = Math.min(keepMs, remaining)
+      }
+    }
+    // The Ride clears bits 8/9 for the left shifters and 12/13 for the right.
+    // Count one shift per press. Opposing hands cancel until both release.
+    let shift = 0,
+      pressed = 0
+    if (ride && mask !== null && mask >= 0x8000) {
+      const left = (~mask & 0x0300) !== 0,
+        right = (~mask & 0x3000) !== 0
+      if (left !== right) pressed = left ? -1 : 1
+      if (!this.held) shift = pressed
+      this.held = left || right
+    }
+    const limit = [5, 10, 20].includes(threshold) ? threshold : 20
+    const value = steering(this.raw, mask, limit)
+    // An isolated HUD timer also expires borrowed samples when the controller goes quiet.
+    const split = Number.isFinite(keepMs) ? { keepMs, fresh: steering(travel, mask, limit) } : null
+    return { value, shift, pressed, travel: [...this.raw], split }
   }
 }
 
@@ -133,7 +181,7 @@ export async function watchPower(server, report) {
   throw Error('Power data unavailable. Select your KICKR CORE.')
 }
 
-export async function watchRide(server, report) {
+export async function watchRide(server, report, threshold = () => 20) {
   let s
   for (const id of rideServices) {
     try {
@@ -149,9 +197,10 @@ export async function watchRide(server, report) {
   const reports = await s.getCharacteristic(uuid(2))
   const send = await s.getCharacteristic(uuid(3))
   const replies = await s.getCharacteristic(uuid(4))
+  const input = new RideInput()
   reports.addEventListener('characteristicvaluechanged', (e) => {
-    const state = controls(e.target.value)
-    if (state) report(state)
+    const state = input.read(e.target.value, performance.now(), threshold())
+    if (state) report(state.value, state)
   })
   await reports.startNotifications()
   await replies.startNotifications()
