@@ -1,18 +1,30 @@
 # Privacy
 
-Zwift in NY has no analytics, accounts, remote logging or ride uploads. The extension requires the online game. The game site handles its own traffic, cookies, cache and storage independently.
+Zwift in NY processes live ride data on your Mac. The extension and Mac bridge do not require an account, record a ride history, run analytics, send remote logs or upload ride data to a server. This notice covers the code in this repository. Bike Around NYC is a separate online game with its own network requests, cookies, cache and storage.
 
-## Data flow
+## How the extension handles data locally
 
-- **Mac bridge** scans for compatible Bluetooth services on demand. A short device suffix, a discovery number and signal strength can appear in the local picker. The bridge keeps peripheral references in memory and assigns random selection tokens for the session. It sends power and controller data to the extension over Chrome’s [Native Messaging](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging) channel. It opens no network listener.
-- **Setup tab** keeps device choices and current power in memory. Changing settings saves the rider weight, ride mode, power threshold and smoothing preference in extension-local storage. Select **Reset ride preferences** to remove those values. Grade control is never saved as enabled. The current gear, paddle readings and sensitivity stay in memory for the session.
-- **Game tab** supplies virtual position, terrain, station locations, speed and game state. The extension uses these locally for the display, controls and challenges. It keeps ride measurements and challenge results in memory until the session ends. It does not request real-world location.
-- **GPS** reads the game's street network, landmarks and neighborhood boundaries once per game page. The in-game position updates while the tab runs, including keyboard rides without a trainer. The extension searches and calculates routes in the tab. It keeps the map and any free-ride destination in memory until the game reloads or closes. Ending navigation clears the destination. Search text and route instructions appear in the page overlay, which the game can read. The extension sends no search or route data to an external service.
-- **Visibility to the game** includes the virtual gamepad, steering and throttle events and the overlay, including displayed watts. Scripts on the page can read these. The extension keeps device selection tokens and the rider weight setting out of the page’s main JavaScript context.
-- **Chrome Bluetooth alternative** uses Chrome’s device chooser. Chrome and macOS can retain permissions or pairing records independently. Revoke these through the browser or macOS settings.
+- **Ride preferences.** Changing any ride preference saves four values in the extension’s own local storage in your Chrome profile. These are rider weight, ride mode, the power needed for full throttle and the choice of instant or averaged watts. The extension does not sync them. Choose **Ride setup → Ride preferences → Reset ride preferences** to remove all four.
+- **Session settings.** The setup tab holds device choices, paddle readings, steering sensitivity, grade control and the current gear in memory. Grade control is off at the start of every session.
+- **Bluetooth.** When you scan, the Mac bridge looks for compatible devices. The picker can show a short device suffix, a discovery number and signal strength. The bridge keeps device references in memory and assigns random selection tokens for the session. It sends watts and controller data to the extension over Chrome’s local [Native Messaging](https://developer.chrome.com/docs/extensions/develop/concepts/native-messaging) channel. If you enable grade control, the bridge sends resistance commands to the KICKR over Bluetooth. The bridge opens no network listener.
+- **Chrome Bluetooth alternative.** If you connect without the bridge, Chrome shows its own device picker. Chrome and macOS can retain permissions or pairing records independently. You can revoke them in the browser or macOS settings.
 
-## Files installed on macOS
+## What the game page can read
 
-The installer writes the locally compiled program and its ownership marker in `~/Library/Application Support/ZwiftInNY/`. It registers `~/Library/Application Support/Google/Chrome/NativeMessagingHosts/org.zwiftinny.bridge.json` with the absolute path and a single allowed extension origin. These machine-specific artifacts stay outside the source tree.
+The extension gives the game a virtual gamepad and sends throttle, steering and braking events to the page. Scripts on the page can also read the overlay, including displayed watts, speed, grade, gear, challenge results, GPS search text and directions. Device selection tokens stay in the bridge and setup tab. The [isolated extension script](https://developer.chrome.com/docs/extensions/develop/concepts/content-scripts#work_in_isolated_worlds) uses the weight setting to calculate acceleration in Road mode. The extension does not include that setting in the overlay or control events.
 
-Stop grade simulation, disconnect, then use `./scripts/bridge.sh uninstall` to remove the bridge. Remove the extension in Chrome to delete its local storage. Do not post unredacted screenshots, Bluetooth traces, home directory paths, device suffixes or generated host files in a public issue.
+Disconnecting releases the virtual controls. The last readings can remain in the open tabs, even when the overlay is hidden. To clear those views, close the setup tab and reload or close the game. This does not clear saved ride preferences or the game’s own storage.
+
+## GPS and challenges
+
+The extension uses the in-game position, speed, terrain, stations and street data that the game already loads. It calculates routes and challenge progress in the tab, including during keyboard rides. It never requests your real-world location or sends searches or routes to a routing service. The GPS holds your free-ride destination in memory. It clears that destination when you end navigation, start a challenge, reload the game or close the tab.
+
+## Installation and removal
+
+Downloading the ZIP contacts GitHub. If you install Apple’s Command Line Tools, macOS downloads them from Apple. The bridge installer builds the bundled Swift code locally. Neither the extension nor the bridge checks GitHub for updates.
+
+The installer writes the locally compiled program and its ownership marker in `~/Library/Application Support/ZwiftInNY/`. It registers `~/Library/Application Support/Google/Chrome/NativeMessagingHosts/org.zwiftinny.bridge.json` with the program’s absolute path and a single allowed Chrome extension ID. The path can include your macOS username. These files stay outside the source tree.
+
+To uninstall, stop grade simulation. Choose **Reset ride preferences** if you want to clear the four saved settings. Disconnect, run `./scripts/bridge.sh uninstall` to remove the bridge, then remove the extension in Chrome.
+
+Do not post unredacted screenshots, Bluetooth traces, home directory paths, device suffixes or generated host files in a public issue.

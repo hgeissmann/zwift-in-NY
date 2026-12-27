@@ -10,6 +10,14 @@ Ride through [Bike Around NYC](https://bikenyc.netlify.app/) on a Wahoo KICKR CO
 
 [Try it without a bike](#try-it-without-a-bike) · [Ride setup](#ride-setup) · [Connect your bike](#connect-your-bike) · [Virtual gears](#shift-on-the-handlebars) · [Troubleshooting](#troubleshooting)
 
+## Privacy
+
+**Zwift in NY processes your ride on your Mac.** The extension and Mac bridge use live power and handlebar inputs to control the game. Neither keeps a ride history, runs analytics or uploads ride data to a server.
+
+Changing any ride preference saves your rider weight, ride mode, power threshold and power display setting in your local Chrome profile. To clear all four, choose **Ride setup → Ride preferences → Reset ride preferences**.
+
+**Bike Around NYC is a separate online game.** Scripts on its page can read your virtual controls and the overlay, including displayed watts and GPS search text. The game manages its own network requests and storage. [Read the full privacy notice](PRIVACY.md).
+
 ## Try it without a bike
 
 1. Download the source from **Code → Download ZIP**, unzip it and put the folder somewhere permanent.
